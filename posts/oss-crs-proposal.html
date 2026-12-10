@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OSS-CRS proposal: a CRS for protocol daemons - asupasuyo</title>
+  <meta name="description" content="OpenSSF Winter 2027 OSS-CRS mentorship proposal: a cyber reasoning system for AVP/TLV protocol daemons, built around the handler-trusts-parser bug class found in Open5GS and freeDiameter.">
+  <link href="../css/fonts.css" rel="stylesheet"/>
+  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
+  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
+</head>
+<body>
+  <div class="content">
+    <header>
+      <div class="main" id="main_title">
+        <a href="../index.html">asupasuyo</a>
+      </div>
+      <nav>
+        <a href="../index.html">home</a>
+        <a href="../posts.html">posts</a>
+        <a href="../whoami.html">whoami</a>
+        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+      </nav>
+    </header>
+
+    <main>
+      <article>
+        <div class="title">
+          <h1 class="title">A CRS for protocol daemons: the handler that trusts the parser</h1>
+          <div class="meta">December 2026 · ~5 min read · OSS-CRS mentorship proposal, OpenSSF Winter 2027</div>
+          <a href="https://github.com/asucodes" class="repo-link">related work on github.com/asucodes</a>
+        </div>
+
+        <section class="body">
+          <h2>Bug class</h2>
+          <p>Most protocol daemons are split in two. A parser decodes TLV/AVP messages against a dictionary, and the application code acts on what comes out. The trouble starts when the parser gets something it can't fully decode: an attribute the dictionary has no model for, a length that's wrong for the type, a value that fails its type check, or a grouped attribute with a broken child. It doesn't reject the message. It hands back something that looks like a normal parsed message, except some values are missing. The application code has no idea, and dereferences a NULL.</p>
+          <p>I hit exactly this in Open5GS. freeDiameter took an AVP with a valid code but the V flag and Vendor-Id set wrong, and kept it as an unknown optional AVP with <code>avp_value == NULL</code>. The HSS and PCRF found it with <code>fd_msg_search_avp()</code>, looked only at the header, and read the value anyway. One message from a connected Diameter peer was enough to take either daemon down (<a href="https://github.com/open5gs/open5gs/issues/5252" target="_blank" rel="noopener">open5gs#5252</a>).</p>
+          <p>I fixed it in both places:</p>
+          <ul>
+          <li><strong>Open5GS</strong> (<a href="https://github.com/open5gs/open5gs/pull/5253" target="_blank" rel="noopener">#5253</a>, merged): the AVP search helpers now only return an AVP if it parsed against the dictionary and has a model. That covers all 105 AVP searches in <code>src/</code> and the 16 hand-written <code>fd_msg_browse()</code> loops, not just the spots my six crash inputs happened to hit.</li>
+          <li><strong>freeDiameter</strong> (<a href="https://github.com/freeDiameter/freeDiameter/pull/107" target="_blank" rel="noopener">#107</a>, merged): <code>fd_msg_search_avp()</code> no longer returns unresolved AVPs. <a href="https://github.com/freeDiameter/freeDiameter/pull/106" target="_blank" rel="noopener">#106</a> (merged) fixes UBSan reports in the dictionary code.</li>
+          </ul>
+          <p>I also wrote a libFuzzer harness for the Diameter parser (S6a/Gx/Rx/Cx) and proposed it for Open5GS's OSS-Fuzz setup (<a href="https://github.com/open5gs/open5gs/pull/5247" target="_blank" rel="noopener">#5247</a>). It covers 72% of <code>lib/diameter/**</code> and 94–97% of the four application dictionaries. What it doesn't reach is the handlers, and that's where #5252 crashes. That gap is what this proposal is about.</p>
+          <h2>Why existing CRSs would probably miss it</h2>
+          <p><strong>The harness stops at the parser.</strong> That's normal for protocol projects, and mine is no exception. The #5252 crashes are in handler code (<code>hss-s6a-path.c</code>, <code>pcrf-gx-path.c</code>) that a parser harness never calls. A CRS that only gets that harness has the same blind spot.</p>
+          <p><strong>It's a structural bug, not a bad byte.</strong> The message has to be valid enough to get through the parser, and wrong in a way that only makes sense if you know the dictionary: a V flag/Vendor-Id combination that doesn't match, a length that's illegal for the type. Byte-level fuzzing stumbles onto those slowly, if at all. Something that knows the dictionary can just generate them.</p>
+          <p><strong>Patches tend to fix the crash, not the contract.</strong> The obvious fix is a NULL check where it crashed. That covers the few call sites the PoVs reach and leaves the rest of the 105 open. A CRS that scores a patch only on "the PoV doesn't crash anymore" would call that a success.</p>
+          <h2>What I want to build</h2>
+          <p>A bug-finding CRS for AVP/TLV protocol daemons, with a check on how complete a patch is. It's agentic analysis glued to tools I already use, in four parts:</p>
+          <ol>
+          <li><strong>Handler harnesses.</strong> The agent reads the dictionary and the handler code, then writes harnesses that push parsed messages into the real handlers. This builds on how <code>crs-harness-gen-claude-code</code> works.</li>
+          <li><strong>Dictionary-aware seeds.</strong> Start from messages that are valid against the dictionary, then break them on purpose: mismatched flag/Vendor-Id, lengths that don't fit the type, values that fail derived-type checks, broken grouped AVPs.</li>
+          <li><strong>Contract triage.</strong> Semgrep or CodeQL queries for "parser result used without checking it resolved", to decide which handlers to fuzz first.</li>
+          <li><strong>Patch completeness (stretch).</strong> After a patch, look for other call sites with the same pattern and list the ones still exposed.</li>
+          </ol>
+          <p>I'd start with Open5GS and freeDiameter, since I know the code and already have ground truth. In weeks 1–2 I'd also pick one or two more AVP/TLV daemons in OSS-Fuzz format (maybe RADIUS, maybe another telecom stack) to check this isn't a one-codebase trick. If a target needs something OSS-CRS can't do yet, I'd add it to OSS-CRS, as the project description suggests.</p>
+          <h2>How I'd measure it</h2>
+          <ul>
+          <li><strong>Known bugs.</strong> Pin Open5GS to before #5253 and freeDiameter to before #107. The six #5252 crash inputs become ground truth, and I check whether each CRS finds them again, and how fast.</li>
+          <li><strong>Baselines.</strong> <code>crs-libfuzzer</code> and <code>crs-bug-finding-claude-code</code> on the same targets, with the same harnesses and the same LLM budget.</li>
+          <li><strong>Numbers.</strong> Unique bugs after dedup, time to first PoV, handler coverage (not just parser coverage), and LLM spend. For patches, how many sibling call sites each one actually covers.</li>
+          <li><strong>Real targets.</strong> Runs on current releases. Anything new goes to the maintainers privately first.</li>
+          </ul>
+          <h2>Timeline (12 weeks)</h2>
+          <p><strong>Weeks 1–2:</strong> Read recent advisories for AVP/TLV daemons. Settle targets and bug classes with my mentor. Package the known-bug benchmark in OSS-Fuzz format.</p>
+          <p><strong>Weeks 3–4:</strong> Run the baseline CRSs on the benchmark and write down what they miss. Set up my dev environment.</p>
+          <p><strong>Weeks 5–6:</strong> First version of the CRS (handler harnesses plus dictionary-aware seeds). First evaluation.</p>
+          <p><strong>Weeks 7–10:</strong> Iterate against the baselines. Add contract triage. Run on current releases. Patch completeness if there's time.</p>
+          <p><strong>Weeks 11–12:</strong> Write up the bug class, the CRS design, how it did against the baselines, and where it falls short. Upstream the CRS and the benchmark.</p>
+          <h2>whoami</h2>
+          <p>I'm in IIT Kanpur's cybersecurity programme and play CTFs with entropysec (we placed 32nd at UIUCTF 2026). Besides the Open5GS and freeDiameter work, I got a fix merged in AFL++'s qemuafl (attaching the persistent-mode sync word by its offset) and have open PRs on mandiant/capa and rizin. I also have a critical-severity advisory waiting to be published, found with a network daemon fuzzer I wrote.</p>
+        </section>
+      </article>
+    </main>
+
+    <footer>
+      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
+      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
+      <div class="footer-info">asupasuyo · independent</div>
+    </footer>
+  </div>
+  <script src="../js/site.js"></script>
+</body>
+</html>
