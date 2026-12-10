@@ -46,6 +46,14 @@
           <p><strong>The harness stops at the parser.</strong> That's normal for protocol projects, and mine is no exception. The #5252 crashes are in handler code (<code>hss-s6a-path.c</code>, <code>pcrf-gx-path.c</code>) that a parser harness never calls. A CRS that only gets that harness has the same blind spot.</p>
           <p><strong>It's a structural bug, not a bad byte.</strong> The message has to be valid enough to get through the parser, and wrong in a way that only makes sense if you know the dictionary: a V flag/Vendor-Id combination that doesn't match, a length that's illegal for the type. Byte-level fuzzing stumbles onto those slowly, if at all. Something that knows the dictionary can just generate them.</p>
           <p><strong>Patches tend to fix the crash, not the contract.</strong> The obvious fix is a NULL check where it crashed. That covers the few call sites the PoVs reach and leaves the rest of the 105 open. A CRS that scores a patch only on "the PoV doesn't crash anymore" would call that a success.</p>
+          <h2>A first baseline run</h2>
+          <p><em>Added 11 Dec 2026, after applying.</em> I set up the known-bug target in OSS-CRS: Open5GS pinned before #5253, with the parser harness from #5247. Then I ran <code>crs-libfuzzer</code> on it for 30 minutes on 8 cores.</p>
+          <ul>
+          <li>0 PoVs and 332 seeds.</li>
+          <li>Edge coverage reached 4,883 after 20 seconds and stayed flat for the rest of the run. An earlier run that stopped at about 44 minutes plateaued at the same number.</li>
+          <li>#5252 wasn't found again, and it couldn't be. The HSS/PCRF handlers where it crashes aren't even linked into the harness binary.</li>
+          </ul>
+          <p>So running longer wouldn't help. The parser saturates within seconds, and the bug sits in code the harness never calls. That's the gap the first part of the plan below goes after.</p>
           <h2>What I want to build</h2>
           <p>A bug-finding CRS for AVP/TLV protocol daemons, with a check on how complete a patch is. It's agentic analysis glued to tools I already use, in four parts:</p>
           <ol>
