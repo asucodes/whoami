@@ -2,36 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>DPI Bypass for Low-Latency Gaming (NKN) - asupasuyo</title>
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="../index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">Bypassing NKN DPI for Low-Latency Gaming with VLESS + uTLS + REALITY</h1>
-          <div class="meta">September 2025 · ~15 min read</div>
+        <header class="post-header">
+          <div class="post-kicker"><span>2025-09</span><span class="sep">·</span><span>15 min read</span></div>
+          <h1 class="post-title">Bypassing NKN DPI for Low-Latency Gaming with VLESS + uTLS + REALITY</h1>
+          <hr class="post-rule">
           <a href="https://github.com/asucodes/bypass-DPI-on-firewalls" class="repo-link">full repo + setup.sh + winInstallation + advanced-setup on github</a>
-        </div>
+        </header>
 
-        <section class="body">
+        <section class="body prose">
           <p>back in the hostel at NSUT the wifi had become a nightmare. the network was locked down so aggressively that basic things stopped working. chess.com would just hang. game servers were unreachable. anything that looked even slightly like a vpn or a game client got throttled or dropped entirely. the official explanation was that it was a security measure, but in practice it made the connection useless for anything beyond loading the simplest pages.</p>
 
           <p>i needed something that actually felt like a local link for fps games. not just something that connected, but something with real low jitter and no added latency. so i started testing everything that claimed it could beat heavy dpi. the question i kept coming back to was: how is nobody else bothered enough by this to figure it out? how are people just okay with chess.com being blocked on a university network?</p>
@@ -124,11 +125,11 @@ Fingerprint: chrome (for better DPI resistance)
 
           <p>for a while this was my daily driver. i had posted on x at the time saying something like "NSIT blocked all vpns on wifi so I built my own. Free bird lives" because people kept asking how i was getting playable ping. the config screenshots from that thread are still the ones linked in the post below.</p>
 
-          <div style="border-left:4px solid #50fa7b; padding-left:1em; margin:1em 0; background:#111; color:#ddd;">
+          <div class="aside-quote">
             <p><strong>original post on x</strong></p>
             <p>"NSIT blocked all vpns on wifi so I built my own. Free bird lives"</p>
-            <p style="font-size:0.9em; color:#aaa;">(follow-up: "i need to make a project ig")</p>
-            <p><a href="https://x.com/asupasuyo/status/1969737791652401512" style="color:#ff4444; font-weight:bold;">view the post on x (with the config screenshots)</a></p>
+            <p class="muted">(follow-up: "i need to make a project ig")</p>
+            <p><a href="https://x.com/asupasuyo/status/1969737791652401512">view the post on x (with the config screenshots)</a></p>
           </div>
 
           <p>the bigger turning point came later when i joined the hostel committee in ramanujan hostel. one of the things i pushed for was a conversation with the warden about how the "security" blocks were way too broad. they were breaking completely normal student activities like chess or low-ping gaming for no good reason. after explaining what was actually happening at the network level, the restrictions got walked back for a lot of the legitimate low-bandwidth use cases. the network became usable again for regular people without everyone having to run custom tunnels just to play a game or use a normal site.</p>
@@ -153,10 +154,12 @@ Fingerprint: chrome (for better DPI resistance)
       </article>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>

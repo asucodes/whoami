@@ -2,37 +2,39 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>OSS-CRS proposal: a CRS for protocol daemons - asupasuyo</title>
   <meta name="description" content="OpenSSF Winter 2027 OSS-CRS mentorship proposal: a cyber reasoning system for AVP/TLV protocol daemons, built around the handler-trusts-parser bug class found in Open5GS and freeDiameter.">
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="../index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">A CRS for protocol daemons: the handler that trusts the parser</h1>
-          <div class="meta">December 2026 · ~5 min read · OSS-CRS mentorship proposal, OpenSSF Winter 2027</div>
+        <header class="post-header">
+          <div class="post-kicker"><span>2026-12</span><span class="sep">·</span><span>5 min read</span></div>
+          <h1 class="post-title">A CRS for protocol daemons: the handler that trusts the parser</h1>
+          <p class="post-sub">OSS-CRS mentorship proposal, OpenSSF Winter 2027</p>
+          <hr class="post-rule">
           <a href="https://github.com/asucodes" class="repo-link">related work on github.com/asucodes</a>
-        </div>
+        </header>
 
-        <section class="body">
+        <section class="body prose">
           <h2>Bug class</h2>
           <p>Most protocol daemons are split in two. A parser decodes TLV/AVP messages against a dictionary, and the application code acts on what comes out. The trouble starts when the parser gets something it can't fully decode: an attribute the dictionary has no model for, a length that's wrong for the type, a value that fails its type check, or a grouped attribute with a broken child. It doesn't reject the message. It hands back something that looks like a normal parsed message, except some values are missing. The application code has no idea, and dereferences a NULL.</p>
           <p>I hit exactly this in Open5GS. freeDiameter took an AVP with a valid code but the V flag and Vendor-Id set wrong, and kept it as an unknown optional AVP with <code>avp_value == NULL</code>. The HSS and PCRF found it with <code>fd_msg_search_avp()</code>, looked only at the header, and read the value anyway. One message from a connected Diameter peer was enough to take either daemon down (<a href="https://github.com/open5gs/open5gs/issues/5252" target="_blank" rel="noopener">open5gs#5252</a>).</p>
@@ -82,10 +84,12 @@
       </article>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>

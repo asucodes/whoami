@@ -2,34 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>From a Discussion Thread to the Video Library: Hacking TLE Prime - asupasuyo</title>
+  <meta name="robots" content="noindex, nofollow">
   <meta property="og:title" content="From a Discussion Thread to the Video Library: Hacking TLE Prime"/>
   <meta property="og:description" content="how a discussion thread led me through TLE Prime's app and video token chain"/>
   <meta name="description" content="how a discussion thread led me through TLE Prime's app and video token chain"/>
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title"><a href="../index.html">asupasuyo</a></div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
-    <main>
+
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">From a Discussion Thread to the Video Library: Hacking TLE Prime</h1>
-          <div class="meta">October 2026 · ~12 min read</div>
-        </div>
-        <section class="body">
+        <header class="post-header">
+          <div class="post-kicker"><span>2026-10</span><span class="sep">·</span><span>12 min read</span></div>
+          <h1 class="post-title">From a Discussion Thread to the Video Library: Hacking TLE Prime</h1>
+          <hr class="post-rule">
+        </header>
+
+        <section class="body prose">
 
           <p>I have been using TLE Eliminators for a while, their CP-31 sheet specifically, which is genuinely one of the better ways to find Codeforces problems matched to your rating. I used to grind CP pretty consistently for a stretch and was almost pupil, until the platform started drowning in cheaters and contests stopped feeling fair. this was around same time I got interested in security and bug hunting, and competitive programming quietly fell off my schedule entirely. I'll probably come back to it once second semester at IITK rolls around and we have ES0207A (data structures and algorithms course), which seems like a natural excuse to pick it up again. But that's later.</p>
 
@@ -181,10 +187,13 @@
         </section>
       </article>
     </main>
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>

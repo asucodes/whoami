@@ -2,36 +2,37 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>NEET NTA Rate Limiting &amp; Anti-CAPTCHA (Ethical) - asupasuyo</title>
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="../index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">NEET NTA Scorecard Portal Rate Limiting and Anti-CAPTCHA Weaknesses (Ethical Research)</h1>
-          <div class="meta">June 2024 · ~8 min read</div>
+        <header class="post-header">
+          <div class="post-kicker"><span>2024-06</span><span class="sep">·</span><span>8 min read</span></div>
+          <h1 class="post-title">NEET NTA Scorecard Portal Rate Limiting and Anti-CAPTCHA Weaknesses (Ethical Research)</h1>
+          <hr class="post-rule">
           <a href="https://github.com/asucodes/NEET-DOB-Bruteforce" class="repo-link">full repo + ntaresultcheck.py + setup notes on github</a>
-        </div>
+        </header>
 
-        <section class="body">
+        <section class="body prose">
           <p>in 2024, the neet ug result came out and immediately something seemed off. there were multiple students listed as air 1 simultaneously, a grace mark distribution that got partially rolled back after the fact, and ongoing allegations of a paper leak that still haven't fully resolved. the central exam authority, nta, was under pressure from all sides and the result portal became one of the few public-facing pieces of the whole system that anyone could actually poke at.</p>
 
           <p>the portal at the time was straightforward: you entered an application number and a date of birth. if the dob matched, you got the scorecard. if not, it said the scorecard hadn't been generated yet. no error that distinguished "wrong dob" from "application number doesn't exist". no rate limiting that i could detect. no captcha worth the name. it was a low-entropy oracle sitting exposed on a national exam with fifteen hundred candidates suddenly listed with identical marks.</p>
@@ -165,10 +166,12 @@ brute_force_dates("240410136941")
       </article>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>

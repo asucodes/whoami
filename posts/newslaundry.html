@@ -2,39 +2,40 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>Newslaundry Paywall Bypass and Hardcoded AES Key - asupasuyo</title>
   <meta property="og:title" content="Newslaundry Paywall Bypass and Hardcoded AES Key"/>
   <meta property="og:description" content="newslaundry disclosure"/>
   <meta name="description" content="newslaundry disclosure"/>
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="../index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">Newslaundry Paywall Bypass via Redux State Injection and Hardcoded AES Key</h1>
-          <div class="meta">April 2026 · ~10 min read</div>
+        <header class="post-header">
+          <div class="post-kicker"><span>2026-04</span><span class="sep">·</span><span>10 min read</span></div>
+          <h1 class="post-title">Newslaundry Paywall Bypass via Redux State Injection and Hardcoded AES Key</h1>
+          <hr class="post-rule">
           <a href="https://github.com/asucodes" class="repo-link">more research and writeups on github.com/asucodes</a>
-        </div>
+        </header>
 
-        <section class="body">
+        <section class="body prose">
           <p>the paywall was never enforced on the server. the backend sent the complete article text, youtube ids, and podcast urls on every request because the content was needed for seo bots and server-side rendering. the react frontend just looked at a redux flag called <code>fetchSubscription.isActive</code> and decided whether to render the preview or the full piece. the entire premium payload was already sitting in the browser's memory before you even saw the subscribe button.</p>
 
           <p>i spotted this while looking at the initial html response. the <code>window.__INITIAL_STATE__</code> object had full cards, youtube video ids, and podcast stream urls in it. no jwt check on the node backend before it serialized that state. anyone reading the page source or intercepting the first network response had access to the premium content already, without any of the subscription checks the frontend was pretending to enforce.</p>
@@ -123,15 +124,17 @@
 
           <p>none of those controls were in place when i looked. the hardcoded key is still the part that stays with me — not because it's the most dangerous finding on its own, but because it's the kind of thing that signals how much trust was being placed in the frontend as a security boundary. once you see a key named <code>hackmeNowLOL12345</code> sitting in a production bundle, you stop being surprised by the rest.</p>
 
-          <p class="meta" style="margin-top:2em;">all the evidence images in this post come from the original disclosure package. the key value and the proof-of-concept script are shown exactly as they existed in the production bundle.</p>
+          <p class="note">all the evidence images in this post come from the original disclosure package. the key value and the proof-of-concept script are shown exactly as they existed in the production bundle.</p>
         </section>
       </article>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>

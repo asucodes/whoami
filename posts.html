@@ -2,97 +2,109 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>posts - asupasuyo</title>
-  <link href="css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="css/dark.css"/>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="index.html">home</a>
-        <a href="posts.html" class="nav-active">posts</a>
+  <meta name="description" content="every post on asupasuyo, by year.">
+  <link rel="preload" href="fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
+        <a href="posts.html" aria-current="page">posts</a>
         <a href="whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
+      <nav class="section-nav" id="tag-filter" aria-label="filter by tag">
+        <button type="button" data-tag="" aria-pressed="true">all</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="personal" aria-pressed="false">personal</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="fuzzing" aria-pressed="false">fuzzing</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="disclosure" aria-pressed="false">disclosure</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="oauth" aria-pressed="false">oauth</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="paywall" aria-pressed="false">paywall</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="network" aria-pressed="false">network</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="dpi" aria-pressed="false">dpi</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="webrtc" aria-pressed="false">webrtc</button>
+        <span class="sep">/</span>
+        <button type="button" data-tag="selenium" aria-pressed="false">selenium</button>
+      </nav>
 
-      <div id="tag-filter" style="margin-bottom:1em;">
-        <span class="tag" data-tag="">all</span>
-        <span class="tag" data-tag="personal">personal</span>
-        <span class="tag" data-tag="fuzzing">fuzzing</span>
-        <span class="tag" data-tag="disclosure">disclosure</span>
-        <span class="tag" data-tag="paywall">paywall</span>
-        <span class="tag" data-tag="oauth">oauth</span>
-        <span class="tag" data-tag="dpi">dpi</span>
-        <span class="tag" data-tag="vpn">vpn</span>
-        <span class="tag" data-tag="selenium">selenium</span>
-        <span class="tag" data-tag="webrtc">webrtc</span>
-      </div>
-
-
-      <div class="post-teaser" data-tags="fuzzing proposal diameter">
-        <h2><a href="posts/oss-crs-proposal.html">A CRS for protocol daemons: the handler that trusts the parser</a></h2>
-        <div class="meta">December 2026 · ~5 min read</div>
-        <div class="tags"><span class="tag">fuzzing</span><span class="tag">proposal</span><span class="tag">diameter</span></div>
-        <p>my proposal for the openssf oss-crs mentorship. open5gs's hss and pcrf went down on a single diameter message because the handlers trusted whatever freediameter handed back. the parser harness i wrote never reaches those handlers. this is the plan for a crs that does, and how i'd prove it beats the baselines.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="personal">
-        <h2><a href="posts/121.html">121</a></h2>
-        <div class="meta">July 2026 | 15 min read</div>
-        <div class="tags"><span class="tag">personal</span></div>
-        <p>I was a mechanical engineering student at NSUT who never stopped loving computers; rooting phones as a kid, teaching myself what my degree wouldn't. When IIT Kanpur opened a cybersecurity programme, I wasn't on the shortlist. I made a call anyway. This is how I went from the 121st name added to a rejected list, to the first name on the final merit list and how I got from a branch I never wanted to the thing I always did.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="disclosure paywall client-side">
-        <h2><a href="posts/newslaundry.html">Newslaundry Paywall Bypass via Redux State Injection and Hardcoded AES Key</a></h2>
-        <div class="meta">April 2026 · ~10 min read</div>
-        <div class="tags"><span class="tag">disclosure</span><span class="tag">paywall</span><span class="tag">client-side</span></div>
-        <p>the redux state decided what you were allowed to see. the backend had already given everything away for seo. then the aes key turned up in the bundle. source maps finished the job. sixty days of silence after the report.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="disclosure oauth redirect ato">
-        <h2><a href="posts/almashines.html">Account Takeover via Open Redirect in Almashines OAuth Middleware (IIT Kanpur Alumni)</a></h2>
-        <div class="meta">June 2026 · ~12 min read</div>
-        <div class="tags"><span class="tag">disclosure</span><span class="tag">oauth</span><span class="tag">redirect</span></div>
-        <p>almashines (the saas middleware behind the iit kanpur alumni portal) blindly honored a client-controlled od_base after google auth and 302d the enc session token to the attacker. leaked client ids and api responses in the spa made discovery trivial. not an oauth bug — pure architecture fail in a multi-tenant auth layer. lots of the actual codebase and repro commands in the writeup.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="network vpn dpi bypass">
-        <h2><a href="posts/bypass-dpi.html">Bypassing NKN DPI for Low-Latency Gaming with VLESS + uTLS + REALITY</a></h2>
-        <div class="meta">September 2025 · ~15 min read</div>
-        <div class="tags"><span class="tag">network</span><span class="tag">vpn</span><span class="tag">dpi</span></div>
-        <p>nsut hostel wifi was blocking chess.com and game servers "for security". tried quic and hysteria2, still got spotted. the thing that worked was vless+ws+tls with utls chrome fingerprint + reality. later joined the hostel committee, told the warden, and the overbroad blocks got walked back. full story + networking explanation + the actual hostel group reactions when 55 ping suddenly worked.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="selenium bruteforce ethical">
-        <h2><a href="posts/NEET-DOB-Bruteforce.html">NEET NTA Scorecard Portal Rate Limiting and Anti-CAPTCHA Weaknesses (Ethical Research)</a></h2>
-        <div class="meta">June 2024 · ~8 min read</div>
-        <div class="tags"><span class="tag">selenium</span><span class="tag">bruteforce</span><span class="tag">ethical</span></div>
-        <p>after neet 2024 (multiple air 1s, grace marks drama, paper issues) the result lookup was still the old app-number + dob form. i got curious how trivial it was to recover a result if the app number leaked. built the selenium date walker as an independent demo of the oracle. strong ethical note + full cleaned code + selenium/headless setup in the repo.</p>
-      </div>
-
-      <div class="post-teaser" data-tags="webrtc streaming firewall">
-        <h2><a href="posts/streamit.html">WebRTC Watchparty with TURN for Surviving Restrictive Firewalls</a></h2>
-        <div class="meta">August 2025 · ~5 min read</div>
-        <div class="tags"><span class="tag">webrtc</span><span class="tag">streaming</span><span class="tag">firewall</span></div>
-        <p>native webrtc p2p watchparty (react + node + socket.io + simple-peer). worked great until the first restrictive network. a turn relay was the difference between dead and smooth. short note + full repo linked.</p>
-      </div>
+      <section class="year rise" style="--i: 2">
+        <h2 class="year__label">2026 <span class="count">4 posts</span></h2>
+        <ul class="year__list">
+          <li class="entry" data-tags="fuzzing proposal diameter">
+            <span class="date">Dec</span>
+            <a href="posts/oss-crs-proposal.html">A CRS for protocol daemons: the handler that trusts the parser</a>
+            <span class="tags">fuzzing · proposal · diameter</span>
+          </li>
+          <li class="entry" data-tags="personal">
+            <span class="date">Jul</span>
+            <a href="posts/121.html">121</a>
+            <span class="tags">personal</span>
+          </li>
+          <li class="entry" data-tags="disclosure oauth redirect">
+            <span class="date">Jun</span>
+            <a href="posts/almashines.html">Account Takeover via Open Redirect in Almashines OAuth Middleware (IIT Kanpur Alumni)</a>
+            <span class="tags">disclosure · oauth · redirect</span>
+          </li>
+          <li class="entry" data-tags="disclosure paywall client-side">
+            <span class="date">Apr</span>
+            <a href="posts/newslaundry.html">Newslaundry Paywall Bypass via Redux State Injection and Hardcoded AES Key</a>
+            <span class="tags">disclosure · paywall · client-side</span>
+          </li>
+        </ul>
+      </section>
+      <section class="year rise" style="--i: 8">
+        <h2 class="year__label">2025 <span class="count">2 posts</span></h2>
+        <ul class="year__list">
+          <li class="entry" data-tags="network vpn dpi">
+            <span class="date">Sep</span>
+            <a href="posts/bypass-dpi.html">Bypassing NKN DPI for Low-Latency Gaming with VLESS + uTLS + REALITY</a>
+            <span class="tags">network · vpn · dpi</span>
+          </li>
+          <li class="entry" data-tags="webrtc streaming firewall">
+            <span class="date">Aug</span>
+            <a href="posts/streamit.html">WebRTC Watchparty with TURN for Surviving Restrictive Firewalls</a>
+            <span class="tags">webrtc · streaming · firewall</span>
+          </li>
+        </ul>
+      </section>
+      <section class="year rise" style="--i: 12">
+        <h2 class="year__label">2024 <span class="count">1 post</span></h2>
+        <ul class="year__list">
+          <li class="entry" data-tags="selenium bruteforce ethical">
+            <span class="date">Jun</span>
+            <a href="posts/NEET-DOB-Bruteforce.html">NEET NTA Scorecard Portal Rate Limiting and Anti-CAPTCHA Weaknesses (Ethical Research)</a>
+            <span class="tags">selenium · bruteforce · ethical</span>
+          </li>
+        </ul>
+      </section>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="js/site.js"></script>

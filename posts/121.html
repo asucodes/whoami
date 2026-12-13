@@ -2,29 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
   <title>121 - asupasuyo</title>
-  
   <meta property="og:title" content="121" />
   <meta property="og:description" content="I was a mechanical engineering student at NSUT who never stopped loving computers; rooting phones as a kid, teaching myself what my degree wouldn't. When IIT Kanpur opened a cybersecurity programme, I wasn't on the shortlist. I made a call anyway. This is how I went from the 121st name added to a rejected list, to the first name on the final merit list and how I got from a branch I never wanted to the thing I always did." />
   <meta property="og:image" content="https://blog.onepetaflop.in/assets/121/opening_searchForPhoneNumber.png" />
   <meta property="og:type" content="article" />
-  
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:site" content="@asupasuyo" />
   <meta name="twitter:title" content="121" />
   <meta name="twitter:description" content="I was a mechanical engineering student at NSUT who never stopped loving computers; rooting phones as a kid, teaching myself what my degree wouldn't. When IIT Kanpur opened a cybersecurity programme, I wasn't on the shortlist. I made a call anyway. This is how I went from the 121st name added to a rejected list, to the first name on the final merit list and how I got from a branch I never wanted to the thing I always did." />
   <meta name="twitter:image" content="https://blog.onepetaflop.in/assets/121/opening_searchForPhoneNumber.png" />
-
-  <link href="../css/fonts.css" rel="stylesheet"/>
-  <link rel="stylesheet" type="text/css" media="screen" href="../css/main.css"/>
-  <link rel="stylesheet" id="darkModeStyle" type="text/css" href="../css/dark.css"/>
   <style>
-    h1.title {
-      font-size: 2.5rem !important;
-      margin-bottom: 0.5em;
-    }
     .body figure {
       max-width: 45%;
       margin: 0.5em 1.5em 0.8em 0;
@@ -46,7 +36,7 @@
     .body figure img {
       max-height: none;
       width: 100%;
-      border-radius: 4px;
+      border-radius: 3px;
       display: block;
     }
     .body hr {
@@ -63,29 +53,33 @@
       }
     }
   </style>
-</head>
-<body>
-  <div class="content">
-    <header>
-      <div class="main" id="main_title">
-        <a href="../index.html">asupasuyo</a>
-      </div>
-      <nav>
-        <a href="../index.html">home</a>
+  <link rel="preload" href="../fonts/newsreader-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../fonts/jetbrains-mono-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/main.css">
+  <script>try{var t=localStorage.getItem('theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
+</head><body>
+  <a class="skip-link" href="#main">skip to content</a>
+  <div class="wrap">
+    <header class="masthead column">
+      <p class="masthead__title"><a href="../index.html">asupasuyo</a></p>
+      <nav class="masthead__nav" aria-label="site">
         <a href="../posts.html">posts</a>
         <a href="../whoami.html">whoami</a>
-        <a href="#" id="theme-toggle" title="toggle dark">◐</a>
+        <button type="button" id="theme-toggle" aria-label="toggle dark mode">dark</button>
       </nav>
+      <div class="masthead__signal" aria-hidden="true"></div>
     </header>
 
-    <main>
+    <main id="main" class="column">
       <article>
-        <div class="title">
-          <h1 class="title">121</h1>
-          <div class="meta">July 2026 | 15 min read</div>
-        </div>
+        <header class="post-header">
+          <div class="post-kicker"><span>2026-07</span><span class="sep">·</span><span>15 min read</span></div>
+          <h1 class="post-title">121</h1>
+          <hr class="post-rule">
+        </header>
 
-        <section class="body">
+        <section class="body prose">
           <p>Somewhere on the internet there is still a paper from 2015, in a field that has nothing to do with cybersecurity, and buried in its author details is a phone number that nobody thought to remove. The way old wiring gets left behind a wall long after anyone stopped caring where it led. I found it because I was looking for exactly that kind of thing, and I remember sitting with that number open on my screen for a long minute before I actually dialed it. A Padma Shri awardee, the director of IIT Kanpur's C3I Hub, a man I had never spoken to. I called him without rehearsing a single word. Preparation would have meant delay, and delay was a luxury I could not afford. A shortlist of 120 names had just gone live, and mine was not among them.</p>
 
           <figure class="large-figure">
@@ -157,7 +151,7 @@
           <p>When NSUT's campus WiFi blocked everything through deep packet inspection including Valorant, which I have three thousand hours on, and chess, which is arguably educational; I spent weeks studying DPI bypass methods, proxy protocols, the hysteria2 protocol. There was a night where I was implementing a solution while I had my electronics exam the next morning, one of the toughest subjects in my curriculum. A senior from another college who'd done similar work asked me why I wasn't studying. I didn't have a good answer. I just knew the wifi problem was more interesting. When I finally cracked it!! my own VPN, akamai peering, 30 ms ping on a campus network distributed among hundreds of peers.</p>
 
           <figure>
-            <img src="../assets/121/convoBeforeElectronicsExamPart1.jpg" alt="conversation before electronics exam part 1" style="margin-bottom: 1em;" />
+            <img src="../assets/121/convoBeforeElectronicsExamPart1.jpg" alt="conversation before electronics exam part 1" />
             <img src="../assets/121/convoBeforeElectronicsExamPart2.jpg" alt="conversation before electronics exam part 2" />
           </figure>
 
@@ -278,15 +272,17 @@
 
           <p><em>I'll do what I love to do, and I'll find people who will love me for what I do.</em> That was the line I kept coming back to in every dark hour at NSUT, and it turns out it wasn't a coping mechanism. It was a plan.</p>
 
-          <p class="meta" style="margin-top:2em;">written in july 2026, a day before dropping out from nsut to join iit kanpur</p>
+          <p class="note">written in july 2026, a day before dropping out from nsut to join iit kanpur</p>
         </section>
       </article>
     </main>
 
-    <footer>
-      <div class="soc"><a href="https://github.com/asucodes">gh</a></div>
-      <div class="soc"><a href="https://x.com/asupasuyo">x</a></div>
-      <div class="footer-info">asupasuyo · independent</div>
+    <footer class="site-foot column">
+      <span>asupasuyo</span><span class="sep">·</span>
+      <a href="https://github.com/asucodes">github</a><span class="sep">·</span>
+      <a href="https://x.com/asupasuyo">x</a><span class="sep">·</span>
+      <a href="mailto:onepetaflop@gmail.com">mail</a><span class="sep">·</span>
+      <span>independent</span>
     </footer>
   </div>
   <script src="../js/site.js"></script>
