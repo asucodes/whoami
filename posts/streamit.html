@@ -43,7 +43,7 @@
 
           <p>streamit started as a small experiment: one person shares their screen or camera and everyone else watches with minimal delay, with a live chat that does GIFs and floating reactions. The stack is React on the frontend, Node with socket.io for signaling, and native WebRTC through simple-peer for the actual media. On a clean local network it worked well, sub-second latency and smooth 1080p, no major issues.</p>
 
-          <p>Then we tried it on the hostel network and nothing connected. The call setup would start, both sides would exchange signaling messages through the socket.io server just fine, and then just... nothing. The stream never arrived 🤔</p>
+          <p>Then we tried it on the hostel network and nothing connected. The call setup would start, both sides would exchange signaling messages through the socket.io server just fine, and then just... nothing. The stream never arrived.</p>
 
           <h2>Why WebRTC breaks on restricted networks</h2>
 
@@ -57,11 +57,11 @@
 
           <p>WebRTC prefers UDP because of latency, and on a restrictive campus network UDP is usually heavily filtered or blocked outright. So even when the STUN discovery itself succeeds, ICE can't establish a direct path; either the connection never forms, or it settles on a terrible fallback and the stream ends up five seconds behind with the audio breaking apart.</p>
 
-          <p>That matched what the browser console showed during one of the failed attempts. The ICE state flipped to <code>failed</code> pretty quickly, every candidate being gathered was UDP, and there was no TURN server in the config, so once those UDP paths were blocked there was nothing left to fall back to 🤦</p>
+          <p>That matched what the browser console showed during one of the failed attempts. The ICE state flipped to <code>failed</code> pretty quickly, every candidate being gathered was UDP, and there was no TURN server in the config, so once those UDP paths were blocked there was nothing left to fall back to.</p>
 
           <h2>The fix: coturn as a relay of last resort</h2>
 
-          <p>What made it work was adding a coturn server to the ICE server list, with credentials, so TURN candidates get offered alongside the STUN ones. On that network the direct UDP path failed every time, and ICE fell back to the TURN candidate on its own; the media went through the relay and the stream was usable 🎉</p>
+          <p>What made it work was adding a coturn server to the ICE server list, with credentials, so TURN candidates get offered alongside the STUN ones. On that network the direct UDP path failed every time, and ICE fell back to the TURN candidate on its own; the media went through the relay and the stream was usable.</p>
 
           <p>None of that needed code changes. Once the TURN server is in the list, the browser evaluates all the candidates and picks the best one that actually works, so on a normal network the direct path wins and TURN is never touched, and on a restricted one the relay kicks in. That's why I kept native WebRTC instead of routing everything through a custom layer: the browser does the candidate selection for us.</p>
 

@@ -41,7 +41,7 @@
         <section class="body prose">
           <p>This is a write-up of how Newslaundry's paywall was never enforced on the server, plus a hardcoded AES key I found in their bundle along the way.</p>
 
-          <p>I spotted it while looking at the initial HTML response. The <code>window.__INITIAL_STATE__</code> object already had the full article cards, YouTube video IDs and podcast stream URLs in it, for a logged-out visitor 🤔 The backend sends all of that on every request because the content is needed for SEO bots and server-side rendering, and there's no JWT check on the Node side before it serialises the state.</p>
+          <p>I spotted it while looking at the initial HTML response. The <code>window.__INITIAL_STATE__</code> object already had the full article cards, YouTube video IDs and podcast stream URLs in it, for a logged-out visitor. The backend sends all of that on every request because the content is needed for SEO bots and server-side rendering, and there's no JWT check on the Node side before it serialises the state.</p>
 
           <p>The React frontend then looks at a single Redux flag, <code>fetchSubscription.isActive</code>, and decides whether to render the preview or the full piece. So the entire premium payload is already sitting in the browser's memory before you even see the subscribe button. Anyone reading the page source, or the first network response, has the premium content without any of the subscription checks the frontend is pretending to enforce.</p>
 
@@ -100,7 +100,7 @@
 }
 </code></pre>
 
-          <p><code>hackmeNowLOL12345</code> 🤦 That is not a key someone created by accident.</p>
+          <p><code>hackmeNowLOL12345</code>. That is not a key someone created by accident.</p>
 
           <p>The obvious next question is whether the same secret, or something built the same way, got reused for signing JWTs or managing sessions. Put that together with the public source maps and an author enumeration endpoint that didn't need auth, and an attacker might have had most of what they needed to mint tokens for editors and staff. I didn't pursue that chain, so I don't know whether it actually works.</p>
 

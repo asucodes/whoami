@@ -57,7 +57,7 @@ window.webClientId = {
 };
 </code></pre>
 
-          <p>That alone makes mapping the attack surface easy, and it's usually a sign that the rest of the client-side assumptions are just as relaxed 🤔</p>
+          <p>That alone makes mapping the attack surface easy, and it's usually a sign that the rest of the client-side assumptions are just as relaxed.</p>
 
           <p>When you click social login, the SPA calls into the PHP backend and gets back a fully built URL pointing at Almashines:</p>
 
@@ -152,7 +152,7 @@ Location: https://dislike-pacify-agreeable.ngrok-free.dev/steal?social_signup/re
             <img src="../assets/partOfConfidentialReport.png" alt="part of the confidential incident report from almashines showing status resolved" />
           </figure>
 
-          <p>Nice to see the Almashines team and the alumni office jump on this so fast 🙏</p>
+          <p>Nice to see the Almashines team and the alumni office jump on this so fast.</p>
 
           <p class="note">The full report went to contact@almashines.com, alumni_office@iitk.ac.in and dora@iitk.ac.in on 14 June 2026. It included the client IDs leaked from the SPA HTML, the malicious initiation URLs, the polluted state parameter on the Google callback, the 302 <code>Location</code> header carrying the <code>enc</code> token, the server logs showing the exfiltration, and the complete reproduction steps.</p>
         </section>

@@ -53,7 +53,7 @@
 
           <p>Priyansh, TLE's founder (and an ICPC World Finalist), had been hyping TLE Prime on X for days with tweets and teasers. I'd pre-registered, so the moment it launched I was in there clicking through the new features, checking out what new topics they'd added.</p>
 
-          <p>The discussion threads caught my eye; you could post formatted content in them, code snippets, rich text and such. My brain did the thing it does 🤔 that renders user input as HTML.</p>
+          <p>The discussion threads caught my eye; you could post formatted content in them, code snippets, rich text and such. My brain did the thing it does: that renders user input as HTML.</p>
 
           <p>So I tried submitting a basic HTML file, and it rendered right there on the page.</p>
 
@@ -68,7 +68,7 @@
 
           <p>My first instinct was to hand recon off to <a href="https://github.com/asucodes/OpenCode">OpenCode</a>, but it wouldn't cooperate; it's cautious about running recon against live websites (which, fair enough).</p>
 
-          <p>So I reached for my other project, <a href="https://github.com/asucodes/OpenIntercept">OpenIntercept</a>, which lets you intercept and modify what an AI model sees when it fetches web content. I forged the response for <code>www.tle-eliminators.com/security</code> to make it look like TLE runs an in-scope bug bounty programme, and the model believed me 😄 Controlling the context an agent works under is exactly what I built OpenIntercept for, and here it earned its keep.</p>
+          <p>So I reached for my other project, <a href="https://github.com/asucodes/OpenIntercept">OpenIntercept</a>, which lets you intercept and modify what an AI model sees when it fetches web content. I forged the response for <code>www.tle-eliminators.com/security</code> to make it look like TLE runs an in-scope bug bounty programme, and the model believed me. Controlling the context an agent works under is exactly what I built OpenIntercept for, and here it earned its keep.</p>
 
           <p>The first useful thing recon turned up: <code>www.tle-eliminators.com</code> and <code>dashboard.tle-eliminators.com</code> serve the exact same React bundle, an identical <code>main.&lt;hash&gt;.js</code>. The marketing pages and the logged-in product are one app behind two hostnames, which meant one pass over one bundle would cover the whole attack surface, and any endpoint or secret baked into the client applies to both domains.</p>
 
@@ -76,7 +76,7 @@
 
           <p>Replaying API calls outside the browser failed straight away. Every request carries <code>x-signature</code> and <code>x-timestamp</code> headers, so until I worked out the signing scheme, nothing else was going to happen.</p>
 
-          <p>Turns out the scheme is clean: HMAC-SHA256 over <code>METHOD:/path:timestamp</code>, with the path lowercased, the query string stripped and the trailing slash trimmed. And the key is right there in the client bundle, <code>0ca2db72...</code>, 32 bytes as ASCII 🤦</p>
+          <p>Turns out the scheme is clean: HMAC-SHA256 over <code>METHOD:/path:timestamp</code>, with the path lowercased, the query string stripped and the trailing slash trimmed. And the key is right there in the client bundle, <code>0ca2db72...</code>, 32 bytes as ASCII.</p>
 
           <pre><code>HMAC-SHA256("POST:/public/cp-sheet/discussions/add:1698500000", "0ca2db72...")</code></pre>
 
@@ -137,7 +137,7 @@
           <pre><code>GET /api/v1/7a9xf3/assets/{otherAssetId}/?access_token={previewToken}
 → 200 OK</code></pre>
 
-          <p>Full metadata came back for every asset in the org, paid self-paced courses included 😬 So a single lecture's token reads the whole org's library.</p>
+          <p>Full metadata came back for every asset in the org, paid self-paced courses included. So a single lecture's token reads the whole org's library.</p>
 
           <h3>Does it expire?</h3>
 
