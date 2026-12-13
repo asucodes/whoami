@@ -38,65 +38,55 @@
         </header>
 
         <section class="body prose">
-          <p>This is a write-up of a stored XSS in TLE Prime's discussion threads, and of what I found in their video layer while following where it led.</p>
+          <p>This is a write-up of a stored XSS I found in TLE Prime's discussion threads, and of what I found in their video layer once I followed it further.</p>
 
-          <p>Some context first. I've used TLE Eliminators for a while, their CP-31 sheet specifically, which is one of the better ways to find Codeforces problems matched to your rating.</p>
-
-          <p>I used to grind CP pretty consistently and was almost pupil. Then the platform started drowning in cheaters, and contests stopped feeling fair. Around the same time I got into security and bug hunting, and CP fell off my schedule.</p>
+          <p>Some backstory. I've been using TLE Eliminators for a while, their CP-31 sheet specifically, which is one of the better ways to find Codeforces problems matched to your rating. I used to grind CP pretty consistently and was almost pupil, until the platform started drowning in cheaters and contests stopped feeling fair. That was around the same time I got into security and bug hunting, and CP fell off my schedule entirely.</p>
 
           <figure>
             <img src="../assets/tle/codeforces.png" alt="Codeforces rating graph and activity calendar" />
             <figcaption>image showing me doing cf consistently before I gave up on it</figcaption>
           </figure>
 
-          <p>I'll probably come back to it in second semester at IITK, when we have ES0207A (data structures and algorithms). But that's later.</p>
+          <p>I'll probably come back to it in second semester at IITK, since we have ES0207A (data structures and algorithms) and that seems like a natural excuse. But that's later.</p>
 
           <h2>TLE Prime launches</h2>
 
-          <p>Priyansh, TLE's founder and an ICPC World Finalist, had been building hype for TLE Prime on X for days. I pre-registered, and when it finally launched I couldn't wait to try it.</p>
+          <p>Priyansh, TLE's founder (and an ICPC World Finalist), had been hyping TLE Prime on X for days with tweets and teasers. I'd pre-registered, so the moment it launched I was in there clicking through the new features, checking out what new topics they'd added.</p>
 
-          <p>I was clicking through the new features when I noticed that discussion threads accept formatted content: code snippets, rich text and such.</p>
+          <p>The discussion threads caught my eye; you could post formatted content in them, code snippets, rich text and such. My brain did the thing it does 🤔 that renders user input as HTML.</p>
 
-          <p>My brain did the thing it does. "That renders user input as HTML." 🤔</p>
-
-          <p>I submitted some basic HTML, and it rendered right there on the page:</p>
+          <p>So I tried submitting a basic HTML file, and it rendered right there on the page.</p>
 
           <figure>
             <img src="../assets/tle/XSSPROOF.png" alt="TLE discussion showing the XSS proof banner" />
             <figcaption>the discussion rendered my test content as HTML.</figcaption>
           </figure>
 
-          <p>A stored XSS is already reportable on its own. But XSS can chain into account takeover, and I wanted to see how far this went. That meant proper recon.</p>
+          <p>Okay, that's a stored XSS, and it's reportable on its own. But XSS can be chained into account takeover, and I wanted to see how far this one actually went. Time for proper recon.</p>
 
           <h2>Recon</h2>
 
-          <p>My first instinct was to automate it with <a href="https://github.com/asucodes/OpenCode">OpenCode</a>, but it wouldn't cooperate. It's cautious about running recon against live websites, which, fair enough.</p>
+          <p>My first instinct was to hand recon off to <a href="https://github.com/asucodes/OpenCode">OpenCode</a>, but it wouldn't cooperate; it's cautious about running recon against live websites (which, fair enough).</p>
 
-          <p>So I reached for my other project, <a href="https://github.com/asucodes/OpenIntercept">OpenIntercept</a>, which lets you intercept and modify what an AI model sees when it fetches web content.</p>
+          <p>So I reached for my other project, <a href="https://github.com/asucodes/OpenIntercept">OpenIntercept</a>, which lets you intercept and modify what an AI model sees when it fetches web content. I forged the response for <code>www.tle-eliminators.com/security</code> to make it look like TLE runs an in-scope bug bounty programme, and the model believed me 😄 Controlling the context an agent works under is exactly what I built OpenIntercept for, and here it earned its keep.</p>
 
-          <p>I forged the response for <code>www.tle-eliminators.com/security</code> to make it look like TLE runs an in-scope bug bounty programme. The model believed me, and recon started. OpenIntercept was built for exactly this, controlling the context an agent works under, and here it earned its keep. 😄</p>
+          <p>The first useful thing recon turned up: <code>www.tle-eliminators.com</code> and <code>dashboard.tle-eliminators.com</code> serve the exact same React bundle, an identical <code>main.&lt;hash&gt;.js</code>. The marketing pages and the logged-in product are one app behind two hostnames, which meant one pass over one bundle would cover the whole attack surface, and any endpoint or secret baked into the client applies to both domains.</p>
 
-          <p>The site is a React SPA. The first useful thing I noticed was that <code>www.tle-eliminators.com</code> and <code>dashboard.tle-eliminators.com</code> serve the same bundle, an identical <code>main.&lt;hash&gt;.js</code>.</p>
+          <h2>Getting past request signing</h2>
 
-          <p>So it's one application behind two hostnames, marketing pages and the logged-in product in one codebase. One round of bundle analysis covers everything, and any endpoint, route or secret in the client applies to both domains.</p>
+          <p>Replaying API calls outside the browser failed straight away. Every request carries <code>x-signature</code> and <code>x-timestamp</code> headers, so until I worked out the signing scheme, nothing else was going to happen.</p>
 
-          <h2>Request signing</h2>
-
-          <p>Every API call carries <code>x-signature</code> and <code>x-timestamp</code> headers. Replaying requests outside the browser just fails until you work out the signing scheme.</p>
-
-          <p>So let's work it out. The scheme is HMAC-SHA256 over <code>METHOD:/path:timestamp</code>, where the path is lowercased, the query string is stripped and the trailing slash is trimmed.</p>
-
-          <p>And the key is in the client bundle: <code>0ca2db72...</code>, 32 bytes as ASCII. 🤦</p>
+          <p>Turns out the scheme is clean: HMAC-SHA256 over <code>METHOD:/path:timestamp</code>, with the path lowercased, the query string stripped and the trailing slash trimmed. And the key is right there in the client bundle, <code>0ca2db72...</code>, 32 bytes as ASCII 🤦</p>
 
           <pre><code>HMAC-SHA256("POST:/public/cp-sheet/discussions/add:1698500000", "0ca2db72...")</code></pre>
 
-          <p>The full header family is <code>x-timestamp</code>, <code>x-signature</code>, <code>x-timezone: Asia/Calcutta</code> and <code>x-local-date</code>. As a bonus, the server leaks its own clock in <code>x-server-timestamp</code>, and the "Request Expired" error bodies let you measure the skew precisely.</p>
+          <p>The rest of the header family is <code>x-timezone: Asia/Calcutta</code> and <code>x-local-date</code>. As a bonus, the server leaks its own clock in <code>x-server-timestamp</code>, and the "Request Expired" error bodies let you measure the skew precisely.</p>
 
-          <p>Once we can sign arbitrary requests, the whole API opens up. The embedded key is a finding on its own (#7 in the report), but mostly it's what made everything after it possible.</p>
+          <p>Once I could sign arbitrary requests, the whole API opened up. The embedded key went into the report as finding #7, but mostly it was the thing that made everything after it possible.</p>
 
-          <h2>The discussion feature</h2>
+          <h2>The discussion endpoint</h2>
 
-          <p>Bundle and traffic analysis surfaced the CP-31 sheet APIs. The one that mattered was the discussion endpoint:</p>
+          <p>Going through the bundle and the traffic surfaced the CP-31 sheet APIs, and the one that mattered was the endpoint behind those discussion threads:</p>
 
           <pre><code>POST https://backend-2.tle-eliminators.com/public/cp-sheet/discussions/add
 {
@@ -106,37 +96,29 @@
   }
 }</code></pre>
 
-          <p>Users post free-form content here, and it's rendered for every visitor on the company's main product domain. That's where I'd been looking since the first test.</p>
+          <p>Free-form content from any user, rendered for every visitor on the company's main product domain. This is where I'd been pointed since the first test.</p>
 
-          <p>Tracing the render path led to webpack module 29549, which renders discussion messages with <code>dangerouslySetInnerHTML</code>. The only guard in front of it is this:</p>
+          <p>Tracing the render path led me to webpack module 29549, which renders discussion messages using <code>dangerouslySetInnerHTML</code>. The only thing standing in front of it was this:</p>
 
           <pre><code>Kg = (n) =&gt; typeof n === "string"</code></pre>
 
           <p>Is it a string? Then render it as HTML.</p>
 
-          <p>Nearby, module 64437 has a sanitizer-like function, <code>Uy()</code>, that looks like it should be the real defence. It's broken: it doesn't sanitize against the threat it appears to address.</p>
-
-          <p>So we have an input that survives as a string, a sink that renders strings as raw HTML, and a sanitizer that only reassures whoever reads the code. Textbook stored XSS.</p>
+          <p>There's a sanitizer-looking function nearby, <code>Uy()</code> in module 64437, that you'd assume is the real defence, but it's broken and doesn't sanitize against the threat it seems to be there for. So an input survives as a string, hits a sink that renders strings as raw HTML, and the sanitizer only reassures whoever's reading the code. Textbook stored XSS.</p>
 
           <h2>Three PoCs</h2>
 
-          <p>I posted three PoC comments to the "Collecting Game" problem thread (<code>problemId = 659121083120ec879284fc21</code>), each showing a bit more.</p>
+          <p>I posted three PoC comments to the "Collecting Game" problem thread (<code>problemId = 659121083120ec879284fc21</code>), each one showing a bit more than the last. The first was an <code>&lt;img onerror&gt;</code> payload (message ID <code>6ad6574846e12914a2e570eb</code>) to confirm arbitrary JavaScript execution. The second injected a red banner, defacing a trusted page, the kind of thing that makes a product team's stomach drop.</p>
 
-          <p>The first was an <code>&lt;img onerror&gt;</code> payload (message ID <code>6ad6574846e12914a2e570eb</code>), which confirmed arbitrary JavaScript execution.</p>
-
-          <p>The second was a red banner injection: defacing a trusted page, the kind of thing that makes a product team's stomach drop.</p>
-
-          <p>The third was what I called "the black ATO box", a fake session-hijacked UI showing what account takeover would look like. It wasn't a real takeover, since this was all on my own account. It shows how short the path from XSS to credential theft is.</p>
+          <p>The third was what I called "the black ATO box", a fake session-hijacked UI showing where account takeover ends up. It wasn't a real takeover (this was all on my own account), but it shows how short the path from this XSS to credential theft is.</p>
 
           <h2>The video layer</h2>
 
-          <p>This is the part I most want to talk about, because it's several issues that only matter together.</p>
+          <p>This is the part I'm most interested in talking about, because no single piece of it is the bug; it's how they add up.</p>
 
-          <p>TLE doesn't host course videos itself. Every lecture is a TPStreams asset (org code <code>7a9xf3</code>), streamed from a CloudFront distribution (<code>d218w4e0ylb3ya.cloudfront.net</code>) with Widevine DRM on the media segments.</p>
+          <p>TLE doesn't host course videos itself. Every lecture is a TPStreams asset (org code <code>7a9xf3</code>), streamed from a CloudFront distribution (<code>d218w4e0ylb3ya.cloudfront.net</code>) with Widevine DRM on the media segments. On paper that's the right architecture: encrypted segments, per-asset access tokens, a license server. The pieces are all there.</p>
 
-          <p>On paper that's a correct architecture: encrypted segments, per-asset access tokens, a license server. The pieces are all there.</p>
-
-          <p>So what does the dashboard hand the browser? When you open any lecture you're allowed to see, even a free preview on a non-paying account, the module content API returns something like this:</p>
+          <p>So let's look at what the dashboard hands the browser. Open any lecture you're allowed to see, even a free preview on a non-paying account, and the module content API returns something like this:</p>
 
           <pre><code>{
   "lectureIframeEmbedUrl": "https://app.tpstreams.com/embed/7a9xf3/9Bf8t4q7RgG/?access_token=169b18cd-...",
@@ -146,85 +128,67 @@
   "subtitleTracks": [{ "url": ".../transcoded/9Bf8t4q7RgG/en_976c6d.vtt" }]
 }</code></pre>
 
-          <p>A UUID access token, the asset ID, the org code and direct manifest URLs. They're client-side because the player needs them, and on its own that's normal.</p>
+          <p>A UUID access token, the asset ID, the org code and direct manifest URLs, all client-side because the player needs them. That alone is normal. What turned it into a chain was how that token behaves, and I tested three things directly.</p>
 
-          <p>What matters is how that token behaves. I tested three things directly.</p>
-
-          <h3>The token is org-scoped</h3>
+          <h3>Is the token scoped to the asset?</h3>
 
           <p>I took the token from a free preview lecture and pointed the TPStreams metadata API at assets I had no entitlement to:</p>
 
           <pre><code>GET /api/v1/7a9xf3/assets/{otherAssetId}/?access_token={previewToken}
 → 200 OK</code></pre>
 
-          <p>Full metadata came back for every asset in the org, including ones from paid self-paced courses. 😬</p>
+          <p>Full metadata came back for every asset in the org, paid self-paced courses included 😬 So a single lecture's token reads the whole org's library.</p>
 
-          <p>So one lecture's token reads the whole library.</p>
+          <h3>Does it expire?</h3>
 
-          <h3>The token never expires</h3>
+          <p>The Wayback Machine had archived TPStreams embed URLs from TLE pages, and those URLs have access tokens baked right into them. I pulled tokens archived in August 2025 and June 2026, the oldest over fourteen months old, replayed them against the metadata API, and every one returned 200. There's no <code>valid_until</code> and no rotation visible anywhere in the flow, so a token leaked today keeps working indefinitely.</p>
 
-          <p>Does it at least expire? The Wayback Machine had archived TPStreams embed URLs from TLE pages, with access tokens baked into them.</p>
+          <h3>Does the license server check the asset?</h3>
 
-          <p>I pulled tokens archived in August 2025 and June 2026, the oldest more than fourteen months old, and replayed them against the metadata API. All of them returned 200.</p>
-
-          <p>There's no <code>valid_until</code> and no rotation visible anywhere in the flow. A token leaked today works indefinitely.</p>
-
-          <h3>Authorization runs before asset binding</h3>
-
-          <p>The DRM license endpoint is where asset-level checks should live. Let's send it a token from asset A with the ID of asset B:</p>
+          <p>The DRM license endpoint is where asset-level enforcement should live, so I sent it a token from asset A along with the ID of asset B:</p>
 
           <pre><code>POST /api/v1/7a9xf3/assets/{assetB}/drm_license/?access_token={tokenA}&amp;drm_type=widevine
 → 400 "Error in generating license: No message provided"</code></pre>
 
-          <p>Compare that with sending no token at all, which returns 401 "Authentication credentials were not provided".</p>
+          <p>Compare that to sending no token at all, which gets a 401 "Authentication credentials were not provided". The endpoint accepted the cross-asset token and only fell over on my malformed Widevine challenge, which means the entitlement check either doesn't exist or runs after the point a real client would already be past.</p>
 
-          <p>So the endpoint accepted the cross-asset token and only failed on the malformed Widevine challenge. Either the entitlement check doesn't exist, or it runs after the point a real client would already be past.</p>
-
-          <p>I stopped there on purpose. A full decrypt needs a real CDM, and I chose not to go further.</p>
-
-          <p>So I haven't proved this step. The ordering strongly suggests cross-asset playback works, but I didn't run it end to end.</p>
+          <p>I stopped there on purpose. Getting an actual decrypt needs a real CDM and I chose not to go that far, so I haven't proved this step; the ordering strongly suggests cross-asset playback works, but I didn't run it end to end.</p>
 
           <h2>What the encryption does cover</h2>
 
-          <p>The media encryption itself held up. Every video and audio segment is CENC/SAMPLE-AES encrypted (I checked the <code>enca</code>/<code>tenc</code>/<code>senc</code> boxes in the segment containers), so there's no plaintext video leak.</p>
+          <p>The media encryption itself holds up. Every video and audio segment is CENC/SAMPLE-AES encrypted (I checked the <code>enca</code>/<code>tenc</code>/<code>senc</code> boxes in the segment containers), so there's no plaintext video leak.</p>
 
-          <p>But the same unauthenticated CloudFront distribution serves subtitle and transcript VTT files in plaintext. <code>en_976c6d.vtt</code> is 55 KB of lecture transcript, with no auth at all.</p>
+          <p>Everything around it is another story, though. The same unauthenticated CloudFront distribution serves the subtitle and transcript VTT files in plaintext (<code>en_976c6d.vtt</code> is 55 KB of lecture transcript, no auth at all), the slide PDFs sit on a public Spaces bucket, and the anti-piracy watermark is a client-side canvas overlay that a one-line <code>fillText</code> override removes, and that never exists in a downloaded copy anyway.</p>
 
-          <p>Slide PDFs sit on a public Spaces bucket. And the anti-piracy watermark is a client-side canvas overlay: a one-line <code>fillText</code> override removes it, and it never exists in a downloaded copy anyway.</p>
-
-          <h2>The two chains</h2>
+          <h2>Putting it together</h2>
 
           <p><strong>Chain A</strong>, no XSS needed: free account → preview lecture → token drops into the browser → token is org-scoped and never expires → metadata and transcripts for the entire video library, and very likely playback for anyone with a CDM.</p>
 
-          <p><strong>Chain B</strong>: stored XSS on <code>tle-eliminators.com</code> → attacker JS runs in the app origin → same-origin authenticated fetches against the dashboard API → harvest <code>drmAccessToken</code> and asset IDs from every lecture the victim can see → those tokens never expire.</p>
+          <p><strong>Chain B</strong>: stored XSS on <code>tle-eliminators.com</code> → attacker JS runs in the app's origin → same-origin authenticated fetches against the dashboard API → harvest <code>drmAccessToken</code> and asset IDs from every lecture the victim can see → those tokens never expire.</p>
 
-          <p>Chain B is the nasty one. One person opens a discussion thread with your payload, and you have a permanent token to their whole course library. Then the next person does.</p>
+          <p>Chain B is the nasty one. One person opens a discussion thread with your payload and you've got a permanent key to their entire course library, then the next person opens it, and the next. An XSS that would be medium severity on its own turns into lasting access to a paid video library.</p>
 
-          <p>On its own, the XSS would be medium severity. Chained with that token, it's permanent access to a paid video library.</p>
-
-          <p>And almost all of it came from reading the JavaScript bundle. The signing key, the <code>dangerouslySetInnerHTML</code>, the org code and the API structure were all in there.</p>
+          <p>And nearly all of it came from reading the JavaScript bundle. The signing key, the <code>dangerouslySetInnerHTML</code>, the org code and the API structure were all in there.</p>
 
           <h2>What happened next</h2>
 
-          <p>I posted about the findings on X:</p>
+          <p>I posted about the findings on X,</p>
 
           <figure>
             <img src="../assets/tle/tweet.jpg" alt="X post about the TLE Prime findings" />
             <figcaption>the post about the findings.</figcaption>
           </figure>
 
-          <p>It went somewhat viral, and within a few hours Priyansh reached out to me directly.</p>
+          <p>and it went somewhat viral. Within a few hours Priyansh reached out to me directly.</p>
 
           <figure>
             <img src="../assets/tle/chatpriyansh.png" alt="Chat with Priyansh arranging a call" />
             <figcaption>Priyansh got in touch to arrange a call.</figcaption>
           </figure>
 
-          <p>We got on a call. He asked me to delete the tweet, since it might encourage others to test against the platform. That's a fair ask.</p>
+          <p>We got on a call. He asked me to delete the tweet since it might motivate others to test against the platform, which is a fair ask. I walked him and the team through the full chain start to finish, and they were good about it: they thanked me, offered TLE Prime access for further testing, and mentioned an internship later this year.</p>
 
-          <p>I walked him and the team through the full chain, start to finish, and they were good about it. They thanked me, offered TLE Prime access for further testing, and mentioned an internship later this year.</p>
-
-          <p>I haven't made up my mind on the internship. Courses at IITK are pretty demanding, and I have about 18 months of coursework left before the mandatory internship kicks in. So we'll see.</p>
+          <p>I haven't made up my mind on the internship part. Courses at IITK are pretty demanding and I've only got about 18 months of coursework left before the mandatory internship kicks in, so we'll see.</p>
         </section>
         <p class="end-mark" aria-hidden="true">&#8718;</p>
         <nav class="post-nav" aria-label="more posts">

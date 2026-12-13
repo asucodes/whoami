@@ -36,49 +36,31 @@
         </header>
 
         <section class="body prose">
-          <p>This is a write-up of how I got low-ping gaming working through the NSUT hostel firewall, and what its DPI was actually looking at.</p>
+          <p>This is a write-up of how I got low-ping gaming working through the NSUT hostel firewall, and what its DPI was actually inspecting.</p>
 
-          <p>Back in the hostel, the Wi-Fi had become a nightmare. The network was locked down so hard that basic things stopped working. chess.com would just hang. Game servers were unreachable.</p>
+          <p>Back in the hostel at NSUT the Wi-Fi had become a nightmare. The network was locked down so aggressively that basic things stopped working: chess.com would just hang, game servers were unreachable, and anything that looked even slightly like a VPN or a game client got throttled or dropped entirely. The official explanation was that it was a security measure, but in practice it made the connection useless for anything beyond loading the simplest pages.</p>
 
-          <p>Anything that looked even slightly like a VPN or a game client got throttled or dropped. Officially it was a security measure. In practice the connection was useless for anything past the simplest pages.</p>
-
-          <p>I wanted something that felt like a local link for FPS games: low jitter and no added latency, not just something that connects.</p>
-
-          <p>And honestly, I kept wondering: how is nobody else bothered enough to figure this out? How is everyone okay with chess.com being blocked on a university network? 🤔</p>
+          <p>I needed something that actually felt like a local link for FPS games, not just something that connected but something with low jitter and no added latency. And the question I kept coming back to was how nobody else was bothered enough by this to figure it out. How were people just okay with chess.com being blocked on a university network? 🤔</p>
 
           <h2>What didn't work</h2>
 
-          <p>QUIC (HTTP/3 over UDP) got killed almost immediately.</p>
+          <p>So I started testing everything that claimed it could beat heavy DPI. QUIC (HTTP/3 over UDP) got killed almost immediately. Hysteria2 was getting a lot of attention at the time for its aggressive congestion control and UDP obfuscation, so I tried that next; it worked for about thirty seconds before the connection quality collapsed. I found out later that Hysteria2's UDP patterns are fairly easy to classify at volume, even with the payload encrypted, which meant this DPI wasn't just looking at ports or simple protocol signatures. It was doing something deeper.</p>
 
-          <p>Hysteria2 was getting a lot of attention at the time for its aggressive congestion control and UDP obfuscation, so I tried that next. It worked for about thirty seconds, then the connection quality collapsed.</p>
+          <p>IKEv2 and the standard VPN protocols were dead on arrival, any server that showed up on a blocklist was gone, and even obscure WireGuard setups on non-standard ports got spotted. So I read everything I could find on what NKN-style firewalls actually inspect, and the answer that kept coming up was the TLS fingerprint in the ClientHello.</p>
 
-          <p>I found out later that Hysteria2's UDP patterns are fairly easy to classify at volume, even when the payload is encrypted. So this DPI wasn't just looking at ports or simple protocol signatures.</p>
+          <h2>What the DPI is looking at</h2>
 
-          <p>IKEv2 and the standard VPN protocols were dead on arrival. Any server on a blocklist was gone. Even obscure WireGuard setups on non-standard ports got spotted.</p>
+          <p>These firewalls sit inline and inspect every new TLS connection while the handshake is still in plaintext. The very first packet a client sends is the ClientHello, and inside it is the SNI, which tells the network exactly which domain you're trying to reach, plus a detailed fingerprint of your whole TLS stack: the order of supported ciphers, the list of extensions, the elliptic curves, GREASE values and more.</p>
 
-          <p>So what was it looking at? I read everything I could find on what NKN-style firewalls inspect, and the answer that kept coming up was the TLS fingerprint in the ClientHello.</p>
+          <p>A real Chrome browser on Windows produces one very specific fingerprint, and most VPN and proxy tools, built on Go's TLS stack by default, produce something completely different. The DPI keeps blocklists for both suspicious SNI values and these non-browser fingerprints. UDP is especially easy to classify and throttle separately, since a lot of the "gaming" and "VPN" categories are UDP-based, and once a flow gets tagged the latency explodes or the packets just disappear.</p>
 
-          <h2>What the DPI inspects</h2>
-
-          <p>These firewalls sit inline and inspect every new TLS connection while the handshake is still in plaintext.</p>
-
-          <p>The first packet a client sends is the ClientHello. It carries the SNI, which tells the network exactly which domain you're reaching. It also carries a detailed fingerprint of your TLS stack: the order of supported ciphers, the list of extensions, the elliptic curves, GREASE values, and more.</p>
-
-          <p>Real Chrome on Windows produces one very specific fingerprint. Most VPN and proxy tools are built on Go's TLS stack and produce something completely different.</p>
-
-          <p>The DPI keeps blocklists for both suspicious SNI values and these non-browser fingerprints. UDP is especially easy to classify and throttle on its own, since a lot of the "gaming" and "VPN" categories are UDP-based. Once a flow is tagged, latency explodes or packets just disappear.</p>
-
-          <p>So the only traffic with a real chance was normal-looking HTTPS, over TCP 443, to a legitimate domain, with a ClientHello indistinguishable from Chrome.</p>
+          <p>That left exactly one kind of traffic with a real chance of getting through cleanly: normal-looking HTTPS over TCP 443 to a legitimate domain, carrying a ClientHello indistinguishable from Chrome.</p>
 
           <h2>What worked</h2>
 
-          <p>The combination that survived was VLESS over WebSockets inside TLS, fronted by nginx with a real certificate, and uTLS on the client impersonating Chrome.</p>
+          <p>The combination that survived was VLESS over WebSockets inside TLS, fronted by nginx for a real certificate, with uTLS on the client impersonating Chrome. From the firewall's side it looks like a browser talking to a DuckDNS domain with a proper cert; the fingerprint matches because of uTLS, and the actual proxy data is hidden inside WebSocket frames after the handshake.</p>
 
-          <p>To the firewall, that looks like a browser talking to a DuckDNS domain with a proper cert. The fingerprint matches because of uTLS, and the proxy data is hidden in WebSocket frames after the handshake.</p>
-
-          <p>I rented a cheap VPS nearby and set up DuckDNS with certbot, nginx as a reverse proxy, and Xray (later sing-box). Then I generated a UUID, picked a secret WebSocket path, and configured the client fingerprint.</p>
-
-          <p>Here's the core of the server config:</p>
+          <p>I rented a cheap VPS nearby and stood up DuckDNS with certbot, nginx as a reverse proxy, and Xray (later sing-box), then generated a UUID, chose a secret WebSocket path and configured the client fingerprint. Here's the core of the server config that mattered:</p>
 
           <pre><code># after certbot and xray install
 # xray config (simplified)
@@ -104,9 +86,9 @@ location /my-secret-path {
 }
 </code></pre>
 
-          <p>Note the <code>if ($http_upgrade != "websocket")</code> line. Anything that isn't a WebSocket upgrade on the secret path just gets a 404.</p>
+          <p>Note the <code>if ($http_upgrade != "websocket")</code> in the nginx block; anything that isn't a WebSocket upgrade on the secret path just gets a 404.</p>
 
-          <p>On Windows I used v2rayN. This is the "Add [VLESS] Server" screen with our settings, from the winInstallation guide in the repo:</p>
+          <p>On Windows I used v2rayN, and this is what the "Add [VLESS] Server" screen looked like with our settings (from the winInstallation guide in the repo):</p>
 
           <pre><code>Address (Host): your duck dns url goes here
 
@@ -131,26 +113,22 @@ SNI : (This will likely auto-fill when you select tls)
 Fingerprint: chrome (for better DPI resistance)
 </code></pre>
 
-          <p>The setting that mattered most is the last one, <code>Fingerprint: chrome</code>. That's what finally made the DPI stop treating the connection as "some Go proxy tool", and latency dropped to something usable for games. 🎉</p>
+          <p>The setting that mattered most is the last one, <code>Fingerprint: chrome</code>. That's what finally made the DPI stop treating the connection as "some Go proxy tool", and the latency dropped to something usable for games 🎉</p>
 
-          <h2>What these pieces are</h2>
+          <h2>What these pieces actually do</h2>
 
-          <p>Aside, for anyone who hasn't met these tools. v2rayN is the popular Windows GUI client for the V2Ray/Xray proxy platform. Xray is the actively maintained core, a fork of the original V2Ray, and it powers a lot of these tools today.</p>
-
-          <p>VLESS over WebSocket inside TLS is good at looking like ordinary HTTPS to a DPI box. Two features did most of the work:</p>
+          <p>Aside, if you haven't met these tools: v2rayN is the popular Windows GUI client for the V2Ray/Xray proxy platform, and Xray is the actively maintained core (a fork of the original V2Ray) that powers a lot of these tools today. VLESS over WebSocket inside TLS is specifically good at looking like ordinary HTTPS to a DPI box, and two features did most of the work:</p>
 
           <ul>
-            <li><strong>uTLS</strong> on the client spoofs the exact ClientHello of a real Chrome browser, instead of the default Go TLS stack most proxies use.</li>
+            <li><strong>uTLS</strong> on the client lets the outbound connection spoof the exact ClientHello of a real Chrome browser, instead of the default Go TLS stack most proxies use.</li>
             <li><strong>Reality</strong> on the server impersonates a big legitimate site instead of presenting your own certificate.</li>
           </ul>
 
-          <p>I moved the server to sing-box with Reality later. In that setup the ClientHello carries something like <code>microsoft.com</code> as the SNI. The server completes the handshake by talking to the real Microsoft endpoint in the background, and forwards a legitimate certificate back to the client.</p>
+          <p>I later moved the server side to sing-box with Reality. In that setup the ClientHello carries something like <code>microsoft.com</code> as the SNI, and the server completes the handshake by talking to the real Microsoft endpoint in the background and forwarding a legitimate certificate back to the client. The proxy traffic then rides inside that session, so the DPI sees what looks like Chrome talking to Microsoft, which is extremely hard to tell apart without breaking the connection for everyone else.</p>
 
-          <p>The proxy traffic rides inside that session, so the DPI sees Chrome talking to Microsoft. It's very hard to tell apart without breaking the connection for everyone else.</p>
+          <h2>How it played out</h2>
 
-          <h2>In practice</h2>
-
-          <p>For a while this was my daily driver. People kept asking how I was getting playable ping, so I posted about it on X:</p>
+          <p>For a while this was my daily driver. People kept asking how I was getting playable ping, so I posted about it on X at the time:</p>
 
           <div class="aside-quote">
             <p><strong>original post on x</strong></p>
@@ -159,9 +137,7 @@ Fingerprint: chrome (for better DPI resistance)
             <p><a href="https://x.com/asupasuyo/status/1969737791652401512">view the post on x (with the config screenshots)</a></p>
           </div>
 
-          <p>The config screenshots from that thread are still the ones linked there.</p>
-
-          <p>The real validation came in the hostel group chats, once people started using it and the ping dropped enough for actual games. 😄</p>
+          <p>The real validation came in the hostel group chats, once people started using it and the ping dropped enough for actual games 😄</p>
 
           <figure class="reaction">
             <img src="../assets/hostel-reaction-lowping.png" alt="hostel group chat reactions showing low ping success in the game 'toes who nose'" />
@@ -171,11 +147,9 @@ Fingerprint: chrome (for better DPI resistance)
             <img src="../assets/hostel-reaction-stonks.png" alt="hostel group chat with stonks meme and 'taras gaya ye khelne ko' reactions" />
           </figure>
 
-          <p>Later I joined the hostel committee in Ramanujan hostel, and one thing I pushed for was a conversation with the warden. The "security" blocks were far too broad, and they were breaking normal student things like chess or low-ping gaming for no good reason.</p>
+          <p>The bigger turning point came later, when I joined the hostel committee in Ramanujan hostel. One of the things I pushed for was a conversation with the warden about how the "security" blocks were far too broad, breaking completely normal student things like chess or low-ping gaming for no good reason. After I explained what was actually happening at the network level, a lot of the restrictions on legitimate low-bandwidth use got walked back, and the network became usable again for regular people without everyone running custom tunnels just to play a game.</p>
 
-          <p>After I explained what was actually happening at the network level, a lot of the restrictions on legitimate low-bandwidth use got walked back. The network became usable for regular people again, without everyone running custom tunnels to play a game.</p>
-
-          <p>The full <code>setup.sh</code>, the Windows installation steps, and my notes from tuning latency and jitter are all in the <a href="https://github.com/asucodes/bypass-DPI-on-firewalls">repo</a>.</p>
+          <p>The full <code>setup.sh</code>, the Windows installation steps and my notes from tuning latency and jitter are all in the <a href="https://github.com/asucodes/bypass-DPI-on-firewalls">repo</a>.</p>
         </section>
         <p class="end-mark" aria-hidden="true">&#8718;</p>
         <nav class="post-nav" aria-label="more posts">

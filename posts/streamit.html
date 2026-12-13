@@ -41,53 +41,33 @@
         <section class="body prose">
           <p>This is a short write-up of why streamit wouldn't stream on the NSUT hostel network, and the TURN server that fixed it.</p>
 
-          <p>streamit is a small WebRTC watch party. One person shares their screen or camera, and everyone else watches with very little delay. There's a live chat with GIFs and floating reactions.</p>
+          <p>streamit started as a small experiment: one person shares their screen or camera and everyone else watches with minimal delay, with a live chat that does GIFs and floating reactions. The stack is React on the frontend, Node with socket.io for signaling, and native WebRTC through simple-peer for the actual media. On a clean local network it worked well, sub-second latency and smooth 1080p, no major issues.</p>
 
-          <p>The frontend is React, signaling is Node with socket.io, and the media goes over native WebRTC through simple-peer.</p>
+          <p>Then we tried it on the hostel network and nothing connected. The call setup would start, both sides would exchange signaling messages through the socket.io server just fine, and then just... nothing. The stream never arrived 🤔</p>
 
-          <p>On a clean local network it worked well: sub-second latency, smooth 1080p, no real issues.</p>
+          <h2>Why WebRTC breaks on restricted networks</h2>
 
-          <p>Then we tried it on the hostel network.</p>
-
-          <p>The call setup started, and both sides exchanged signaling messages through socket.io just fine. Then just... nothing. The stream never arrived. 🤔</p>
-
-          <p>So signaling works and media doesn't. What's different about the two?</p>
-
-          <h2>How WebRTC connects</h2>
-
-          <p>WebRTC uses ICE (Interactive Connectivity Establishment) to work out how two peers can reach each other. Each side gathers candidates, which are addresses it might be reachable at, and there are three kinds:</p>
+          <p>WebRTC uses ICE (Interactive Connectivity Establishment) to work out how two peers can reach each other. While a connection is being set up, each side gathers a list of candidates, addresses it might be reachable at, and they come in three kinds:</p>
 
           <ol>
-            <li><strong>Host</strong>: the direct local address.</li>
+            <li><strong>Host</strong>: the direct local address, tried first.</li>
             <li><strong>Server-reflexive</strong>: your public IP as seen from outside, learned by asking a STUN server.</li>
             <li><strong>Relayed</strong>: an address on a TURN server, if one is configured.</li>
           </ol>
 
-          <p>WebRTC prefers UDP because of latency. Campus networks usually filter UDP heavily or block it outright.</p>
+          <p>WebRTC prefers UDP because of latency, and on a restrictive campus network UDP is usually heavily filtered or blocked outright. So even when the STUN discovery itself succeeds, ICE can't establish a direct path; either the connection never forms, or it settles on a terrible fallback and the stream ends up five seconds behind with the audio breaking apart.</p>
 
-          <p>So even when STUN discovery succeeds, ICE can't build a direct path. Either the connection never forms, or it settles on a bad fallback and the stream ends up five seconds behind with the audio breaking apart.</p>
+          <p>That matched what the browser console showed during one of the failed attempts. The ICE state flipped to <code>failed</code> pretty quickly, every candidate being gathered was UDP, and there was no TURN server in the config, so once those UDP paths were blocked there was nothing left to fall back to 🤦</p>
 
-          <h2>Debugging</h2>
+          <h2>The fix: coturn as a relay of last resort</h2>
 
-          <p>Let's look at the browser console during a failed attempt. The ICE state flips to <code>failed</code> pretty quickly.</p>
+          <p>What made it work was adding a coturn server to the ICE server list, with credentials, so TURN candidates get offered alongside the STUN ones. On that network the direct UDP path failed every time, and ICE fell back to the TURN candidate on its own; the media went through the relay and the stream was usable 🎉</p>
 
-          <p>Every candidate it gathered was UDP. And there was no TURN server in the config, so once those UDP paths were blocked there was nothing left to try. 🤦</p>
-
-          <h2>The fix</h2>
-
-          <p>I added a coturn server to the ICE server list, with credentials, so TURN candidates are offered alongside the STUN ones.</p>
-
-          <p>On the hostel network the direct UDP path failed every time, and ICE fell back to the TURN candidate on its own. The media went through the relay, and the stream was usable. 🎉</p>
-
-          <p>Did that need any code changes? No. The WebRTC API handles it: once the TURN server is in the list, the browser evaluates every candidate and keeps the best one that actually works.</p>
-
-          <p>On a normal network the direct path wins and TURN is never used. On a restricted one the relay kicks in.</p>
-
-          <p>This is why I kept native WebRTC instead of routing media through my own layer. The browser does the candidate selection for us.</p>
+          <p>None of that needed code changes. Once the TURN server is in the list, the browser evaluates all the candidates and picks the best one that actually works, so on a normal network the direct path wins and TURN is never touched, and on a restricted one the relay kicks in. That's why I kept native WebRTC instead of routing everything through a custom layer: the browser does the candidate selection for us.</p>
 
           <p>Quality over the relay is noticeably worse than direct peer-to-peer, but it works, which was the whole point.</p>
 
-          <p>It's deployed at <a href="https://watch.1petaflop.tech">watch.1petaflop.tech</a>, and the React client and Node signaling server are at <a href="https://github.com/asucodes/streamit">github.com/asucodes/streamit</a>.</p>
+          <p>It's deployed at <a href="https://watch.1petaflop.tech">watch.1petaflop.tech</a>, and the full source for the React client and the Node signaling server is at <a href="https://github.com/asucodes/streamit">github.com/asucodes/streamit</a>.</p>
         </section>
         <p class="end-mark" aria-hidden="true">&#8718;</p>
         <nav class="post-nav" aria-label="more posts">

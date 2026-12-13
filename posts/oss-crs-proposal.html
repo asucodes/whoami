@@ -38,20 +38,17 @@
         </header>
 
         <section class="body prose">
-          <p>This is my proposal for the OpenSSF OSS-CRS mentorship: a CRS for protocol daemons that finds bugs in the code that handles parsed messages, where parser-only harnesses never reach.</p>
+          <p>This is my proposal for the OpenSSF OSS-CRS mentorship: a CRS for protocol daemons that finds bugs in the code that handles parsed messages, which parser-only harnesses never reach.</p>
+
           <h2>The bug class</h2>
-          <p>Most protocol daemons are split in two. A parser decodes TLV/AVP messages against a dictionary, and the application code acts on what comes out.</p>
-          <p>The trouble starts when the parser gets something it can't fully decode: an attribute the dictionary has no model for, a length that's wrong for the type, a value that fails its type check, or a grouped attribute with a broken child.</p>
-          <p>It doesn't reject the message. It hands back something that looks like a normal parsed message, except some values are missing. The application code has no idea, and dereferences a NULL. 💥</p>
-          <p>I hit exactly this in Open5GS. freeDiameter took an AVP with a valid code but the V flag and Vendor-Id set wrong, and kept it as an unknown optional AVP with <code>avp_value == NULL</code>.</p>
-          <p>The HSS and PCRF found it with <code>fd_msg_search_avp()</code>, looked only at the header, and read the value anyway. One message from a connected Diameter peer was enough to take either daemon down (<a href="https://github.com/open5gs/open5gs/issues/5252" target="_blank" rel="noopener">open5gs#5252</a>).</p>
+          <p>Most protocol daemons are split in two. A parser decodes TLV/AVP messages against a dictionary, and the application code acts on what comes out. The trouble starts when the parser gets something it can't fully decode: an attribute the dictionary has no model for, a length that's wrong for the type, a value that fails its type check, or a grouped attribute with a broken child. It doesn't reject the message. It hands back something that looks like a normal parsed message, except some values are missing. The application code has no idea, and dereferences a NULL.</p>
+          <p>I hit exactly this in Open5GS. freeDiameter took an AVP with a valid code but the V flag and Vendor-Id set wrong, and kept it as an unknown optional AVP with <code>avp_value == NULL</code>. The HSS and PCRF found it with <code>fd_msg_search_avp()</code>, looked only at the header, and read the value anyway. One message from a connected Diameter peer was enough to take either daemon down (<a href="https://github.com/open5gs/open5gs/issues/5252" target="_blank" rel="noopener">open5gs#5252</a>).</p>
           <p>I fixed it in both places:</p>
           <ul>
           <li><strong>Open5GS</strong> (<a href="https://github.com/open5gs/open5gs/pull/5253" target="_blank" rel="noopener">#5253</a>, merged): the AVP search helpers now only return an AVP if it parsed against the dictionary and has a model. That covers all 105 AVP searches in <code>src/</code> and the 16 hand-written <code>fd_msg_browse()</code> loops, not just the spots my six crash inputs happened to hit.</li>
           <li><strong>freeDiameter</strong> (<a href="https://github.com/freeDiameter/freeDiameter/pull/107" target="_blank" rel="noopener">#107</a>, merged): <code>fd_msg_search_avp()</code> no longer returns unresolved AVPs. <a href="https://github.com/freeDiameter/freeDiameter/pull/106" target="_blank" rel="noopener">#106</a> (merged) fixes UBSan reports in the dictionary code.</li>
           </ul>
-          <p>I also wrote a libFuzzer harness for the Diameter parser (S6a/Gx/Rx/Cx) and proposed it for Open5GS's OSS-Fuzz setup (<a href="https://github.com/open5gs/open5gs/pull/5247" target="_blank" rel="noopener">#5247</a>). It covers 72% of <code>lib/diameter/**</code> and 94–97% of the four application dictionaries.</p>
-          <p>What it doesn't reach is the handlers, and that's where #5252 crashes. That gap is what this proposal is about.</p>
+          <p>I also wrote a libFuzzer harness for the Diameter parser (S6a/Gx/Rx/Cx) and proposed it for Open5GS's OSS-Fuzz setup (<a href="https://github.com/open5gs/open5gs/pull/5247" target="_blank" rel="noopener">#5247</a>). It covers 72% of <code>lib/diameter/**</code> and 94–97% of the four application dictionaries. What it doesn't reach is the handlers, and that's where #5252 crashes. That gap is what this proposal is about.</p>
           <h2>Why existing CRSs would probably miss it</h2>
           <p><strong>The harness stops at the parser.</strong> That's normal for protocol projects, and mine is no exception. The #5252 crashes are in handler code (<code>hss-s6a-path.c</code>, <code>pcrf-gx-path.c</code>) that a parser harness never calls. A CRS that only gets that harness has the same blind spot.</p>
           <p><strong>The bug is in the message's structure.</strong> The message has to be valid enough to get through the parser, and wrong in a way that only makes sense if you know the dictionary: a V flag/Vendor-Id combination that doesn't match, a length that's illegal for the type. Byte-level fuzzing stumbles onto those slowly, if at all. Something that knows the dictionary can just generate them.</p>
@@ -63,7 +60,7 @@
           <li>Edge coverage reached 4,883 after 20 seconds and stayed flat for the rest of the run. An earlier run that stopped at about 44 minutes plateaued at the same number.</li>
           <li>#5252 wasn't found again, and it couldn't be. The HSS/PCRF handlers where it crashes aren't even linked into the harness binary.</li>
           </ul>
-          <p>So running longer wouldn't help. The parser saturates within seconds, and the bug sits in code the harness never calls. The first part of the plan below goes after exactly that.</p>
+          <p>So running longer wouldn't help. The parser saturates within seconds, and the bug sits in code the harness never calls. That's the gap the first part of the plan below goes after.</p>
           <h2>What I want to build</h2>
           <p>A bug-finding CRS for AVP/TLV protocol daemons, with a check on how complete a patch is. It's agentic analysis glued to tools I already use, in four parts:</p>
           <ol>
