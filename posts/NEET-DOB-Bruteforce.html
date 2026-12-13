@@ -36,25 +36,44 @@
         </header>
 
         <section class="body prose">
-          <p>in 2024, the neet ug result came out and immediately something seemed off. there were multiple students listed as air 1 simultaneously, a grace mark distribution that got partially rolled back after the fact, and ongoing allegations of a paper leak that still haven't fully resolved. the central exam authority, nta, was under pressure from all sides and the result portal became one of the few public-facing pieces of the whole system that anyone could actually poke at.</p>
+          <p>This is a write-up of how weak the NEET 2024 scorecard lookup was, and how long it actually takes to brute-force a date of birth against it.</p>
 
-          <p>the portal at the time was straightforward: you entered an application number and a date of birth. if the dob matched, you got the scorecard. if not, it said the scorecard hadn't been generated yet. no error that distinguished "wrong dob" from "application number doesn't exist". no rate limiting that i could detect. no captcha worth the name. it was a low-entropy oracle sitting exposed on a national exam with fifteen hundred candidates suddenly listed with identical marks.</p>
+          <p>When the NEET UG 2024 results came out, something seemed off right away. Several students were AIR 1 at the same time. About fifteen hundred candidates got grace marks that were partly rolled back afterwards. The paper leak allegations still haven't fully resolved.</p>
 
-          <p>after following the controversy, i got curious how fragile the lookup actually was. if an application number ever leaked (a hall ticket photo in a whatsapp group, a list that circulated, anything) how many dates of birth would you actually need to try? the realistic range for someone who appeared for neet 2024 is somewhere between 2003 and 2007. that's about five years, twelve months each, thirty-one days each. roughly 1860 combinations. i decided to build the selenium harness and run it myself to see how long it would actually take on a real connection. the goal wasn't to target anyone. it was to know what the number was.</p>
+          <p>NTA was under pressure from all sides, and the result portal was one of the few public pieces of the whole system anyone could actually poke at.</p>
 
-          <h2>running it: headless selenium setup</h2>
+          <p>After following the controversy for a while, I got curious how fragile the lookup was.</p>
 
-          <p>you need a real chrome binary and a matching chromedriver. the most reliable way these days is to use the official chrome for testing builds from google. download the matching chrome-win64 and chromedriver-win64 packages for the version you want (the script was originally tested against 126.x).</p>
+          <h2>The lookup</h2>
 
-          <p>install the python dependency:</p>
+          <p>The portal was simple. You enter an application number and a date of birth. If the DOB matches, you get the scorecard. If not, it says the scorecard hasn't been generated yet.</p>
+
+          <p>There's no error that tells "wrong DOB" apart from "this application number doesn't exist". I couldn't detect any rate limiting, and there was no CAPTCHA worth the name. 🤔</p>
+
+          <p>So for any known application number, the form is an oracle for the date of birth.</p>
+
+          <p>Say an application number leaks: a hall ticket photo in a WhatsApp group, a list that circulates, anything. How many dates would you need to try?</p>
+
+          <p>A realistic birth year for a NEET 2024 candidate is somewhere between 2003 and 2007. That's five years, twelve months each, up to 31 days each. Roughly 1,860 combinations.</p>
+
+          <p>I wanted the real number, so I built a Selenium harness and ran it myself on a real connection. The goal wasn't to target anyone. It was to know what the number was.</p>
+
+          <h2>Setup</h2>
+
+          <p>You need a real Chrome binary and a matching chromedriver. The most reliable source these days is Google's Chrome for Testing builds: download the matching <code>chrome-win64</code> and <code>chromedriver-win64</code> packages (the script was tested against 126.x).</p>
+
+          <p>Install Selenium:</p>
+
           <pre><code>pip install selenium
 </code></pre>
 
-          <p>update the two path variables in the script to point at wherever you unpacked the binaries. on windows they typically look like r"D:\path\to\chrome-win64\chrome.exe" and the driver right next to it.</p>
+          <p>Then point the two path variables in the script at wherever you unpacked the binaries. On Windows they look like <code>r"D:\path\to\chrome-win64\chrome.exe"</code>, with the driver right next to it.</p>
 
-          <p>for headless runs (no visible browser window) uncomment the --headless line in the options and remove the artificial time.sleep that was only there during initial visual testing. you can use --headless=new or the older flag depending on your chrome version. the usual disable-gpu, no-sandbox, and disable-dev-shm-usage flags help when running on minimal machines or in containers.</p>
+          <p>For headless runs, add <code>--headless</code> to the options (<code>--headless=new</code> on newer Chrome) and drop the <code>time.sleep</code>, which was only there so I could watch it during testing. The usual <code>--disable-gpu</code>, <code>--no-sandbox</code> and <code>--disable-dev-shm-usage</code> flags help on small machines or in containers.</p>
 
-          <h2>the script</h2>
+          <h2>The script</h2>
+
+          <p>It walks every date in the range, fills in the form, and checks the page for either the "not generated" error or the "Total Marks" text:</p>
 
           <pre><code>from selenium import webdriver
 from selenium.webdriver.chrome.service import Service
@@ -156,15 +175,27 @@ def brute_force_dates(application_number, start_year=2003, end_year=2007):
 brute_force_dates("240410136941")
 </code></pre>
 
-          <p>the loop is deliberately slow in the visible version so you can watch it type and submit. for real runs drop the sleep and run headless. the swal overlay handling is there because the site throws a modal on every submit, even the failing ones.</p>
+          <p>Note the <code>swal2-confirm</code> handling. The site throws a modal on every submit, even the failing ones, so we have to click through it each time.</p>
 
-          <h2>how long it actually takes</h2>
+          <p>The loop is deliberately slow in this version so you can watch it type and submit. For real runs, drop the sleep and go headless.</p>
 
-          <p>on a real connection, with the 0.2s sleep in the loop and the modal handling overhead, a full walk of the 2003–2007 range takes somewhere between two and four hours depending on network latency to the nta servers. that's not instant. but it's also not a meaningful barrier for someone with a motive and an application number. i'm not sure what i expected, but the answer being "a few hours of automation" felt like it deserved to be written down.</p>
+          <h2>How long it takes</h2>
 
-          <p>the proper fix is obvious. a high-stakes national exam result portal should not rely on a six-digit application number plus a date of birth that can be walked in a narrow range. either move the lookup behind real authentication, add rate limiting and captcha that actually hold up against automation, or both.</p>
+          <p>With the 0.2s sleep and the modal overhead, a full walk of 2003 to 2007 takes somewhere between two and four hours, depending on latency to the NTA servers.</p>
 
-          <p>i published the repo and this writeup as a reminder that when the stakes are this high, public result lookups should not be trivial oracles. the full code and windows setup instructions live at https://github.com/asucodes/NEET-DOB-Bruteforce. the readme contains the chrome-for-testing details. this post exists to document the research and the motivation behind it. i do not support using the technique against real candidates.</p>
+          <p>That's not instant. But it's not a meaningful barrier for someone with a motive and an application number either.</p>
+
+          <p>I'm not sure what I expected, but "a few hours of automation" felt like it deserved to be written down.</p>
+
+          <h2>The fix</h2>
+
+          <p>The fix is the obvious one. A result portal for a high-stakes national exam shouldn't rely on an application number plus a date of birth that can be walked in a narrow range.</p>
+
+          <p>Either put the lookup behind real authentication, or add rate limiting and a CAPTCHA that actually hold up against automation. Ideally both.</p>
+
+          <p>The code and the Windows setup instructions are at <a href="https://github.com/asucodes/NEET-DOB-Bruteforce">github.com/asucodes/NEET-DOB-Bruteforce</a>, and the README has the Chrome for Testing details.</p>
+
+          <p>This post documents the research and why I did it. I don't support using the technique against real candidates.</p>
         </section>
         <p class="end-mark" aria-hidden="true">&#8718;</p>
         <nav class="post-nav" aria-label="more posts">

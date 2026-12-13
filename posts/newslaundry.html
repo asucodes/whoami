@@ -39,16 +39,28 @@
         </header>
 
         <section class="body prose">
-          <p>the paywall was never enforced on the server. the backend sent the complete article text, youtube ids, and podcast urls on every request because the content was needed for seo bots and server-side rendering. the react frontend just looked at a redux flag called <code>fetchSubscription.isActive</code> and decided whether to render the preview or the full piece. the entire premium payload was already sitting in the browser's memory before you even saw the subscribe button.</p>
+          <p>This is a write-up of how Newslaundry's paywall worked, which is to say it didn't: the server sent every subscriber-only article to everyone, and the browser decided what to show.</p>
 
-          <p>i spotted this while looking at the initial html response. the <code>window.__INITIAL_STATE__</code> object had full cards, youtube video ids, and podcast stream urls in it. no jwt check on the node backend before it serialized that state. anyone reading the page source or intercepting the first network response had access to the premium content already, without any of the subscription checks the frontend was pretending to enforce.</p>
+          <p>I spotted it while looking at the initial HTML response. The <code>window.__INITIAL_STATE__</code> object already had the full article cards, YouTube video IDs and podcast stream URLs in it. 🤔</p>
+
+          <p>Why would the server send all that to a logged-out user?</p>
+
+          <p>Because the content is needed for SEO bots and server-side rendering. The Node backend serialised the full state on every request, with no check of the user's JWT first.</p>
+
+          <p>The React frontend then looks at one Redux flag, <code>fetchSubscription.isActive</code>, and decides whether to render the preview or the full piece. So the premium payload is sitting in the browser's memory before you even see the subscribe button.</p>
+
+          <p>This is what a logged-out reader sees:</p>
 
           <figure>
             <img src="../assets/newslaundry-paywall.png" alt="paywall subscribe prompt blocking the article" />
             <figcaption>standard unauthenticated view. the subscribe box is pure frontend theater.</figcaption>
           </figure>
 
-          <p>the actual bypass was only about ten lines of javascript. you hook into the react root, inject a fake member object so the early null checks pass, then dispatch the precise redux action the store expects when a subscription becomes active. the paywall component re-renders immediately and the full text, podcasts, and videos appear with no additional network requests and no anomalous logs on the server side.</p>
+          <h2>The bypass</h2>
+
+          <p>If the paywall is just a Redux flag, we can flip it ourselves.</p>
+
+          <p>We hook into the React root and grab the store, inject a fake member object so the early null checks pass, then dispatch the exact action the store expects when a subscription becomes active:</p>
 
           <pre><code>(function() {
   const root = document.querySelector('#container') || document.querySelector('#app');
@@ -69,13 +81,27 @@
 })();
 </code></pre>
 
-          <p>after proving the concept in devtools i built a small chrome extension that injects the identical payload with a single toolbar click. one press and the paywall drops on the live site. the sixty-second video shows the extension working against a real production haffa article with no authentication.</p>
+          <p>The paywall component re-renders immediately, and the full text, podcasts and videos appear. There are no extra network requests, so nothing unusual shows up in the server logs.</p>
 
-          <p><a href="https://youtu.be/FlPSsmkLqIw" class="poc-video">poc video (60s)</a> — the extension running against the real site with no auth.</p>
+          <figure>
+            <img src="../assets/newslaundry-bypass.png" alt="article fully readable after bypass, no subscribe overlay" />
+            <figcaption>same article after the state injection. everything visible, no truncation.</figcaption>
+          </figure>
 
-          <h2>the aes key in the bundle</h2>
+          <p>After proving it in DevTools, I built a small Chrome extension that injects the same payload with one toolbar click. One press and the paywall drops on the live site.</p>
 
-          <p>while i was mapping the frontend i also pulled the production source maps, which were being served publicly. that turned the minified bundle back into readable react source in a single step. inside the api.js file there was a function that encrypted payloads for a discord linking endpoint using a symmetric key that was hardcoded directly in the client bundle.</p>
+          <p>The <a href="https://youtu.be/FlPSsmkLqIw" class="poc-video">PoC video (60s)</a> shows the extension running against a real production Haffa article, with no authentication.</p>
+
+          <h2>The AES key in the bundle</h2>
+
+          <p>While mapping the frontend, I also noticed the production source maps were served publicly. That turns the minified bundle back into readable React source in one step:</p>
+
+          <figure>
+            <img src="../assets/newslaundry-sourcemap.png" alt="chrome devtools sources showing source map loaded for list js" />
+            <figcaption>source map loaded live in production. unminified code right there.</figcaption>
+          </figure>
+
+          <p>Inside <code>api.js</code> there's a function that encrypts payloads for a Discord linking endpoint. The symmetric key is hardcoded in the client bundle:</p>
 
           <pre><code>export function linkDiscordAccount(body) {
   const strObj = JSON.stringify(body);
@@ -84,28 +110,24 @@
 }
 </code></pre>
 
-          <p>a symmetric aes key sitting in plaintext in production javascript. the obvious escalation path is that the same secret, or something derived from the same pattern, might have been reused elsewhere for signing jwts or managing sessions. combined with the public source maps and the unauthenticated author enumeration endpoint, an attacker would have had most of what they needed to mint tokens for editors and staff. i didn't pursue that chain, but it's worth noting that <code>hackmeNowLOL12345</code> is not a key someone created by accident.</p>
+          <p>Note the key: <code>hackmeNowLOL12345</code>. Nobody creates that by accident. 🤦</p>
 
-          <figure>
-            <img src="../assets/newslaundry-sourcemap.png" alt="chrome devtools sources showing source map loaded for list js" />
-            <figcaption>source map loaded live in production. unminified code right there.</figcaption>
-          </figure>
+          <p>The obvious next question is whether the same secret, or one built the same way, was reused for signing JWTs or sessions. Together with the public source maps and an author enumeration endpoint that needed no auth, an attacker might have had most of what they needed to mint tokens for editors and staff.</p>
 
-          <figure>
-            <img src="../assets/newslaundry-bypass.png" alt="article fully readable after bypass, no subscribe overlay" />
-            <figcaption>same article after the state injection. everything visible, no truncation.</figcaption>
-          </figure>
+          <p>I didn't pursue that chain, so I don't know if it works.</p>
 
-          <h2>disclosure timeline</h2>
+          <h2>Disclosure</h2>
 
-          <p>the first report went to subscription@newslaundry.com on 17 april 2026. it included the full technical write-up and a sixty-second proof-of-concept video. the subject line was marked [CRITICAL] and explicitly asked the recipient to forward it to the engineering or security team immediately.</p>
+          <p>The first report went to subscription@newslaundry.com on 17 April 2026. It had the full technical write-up and the 60-second PoC video. The subject line was marked [CRITICAL] and asked for it to be forwarded to the engineering or security team.</p>
 
           <figure>
             <img src="../assets/newslaundry-email1.png" alt="initial disclosure email sent april 17" />
             <figcaption>first report, april 17.</figcaption>
           </figure>
 
-          <p>there was no meaningful reply. on 24 april i sent the sixty-day public disclosure notice follow-up and posted publicly on x tagging the account. an informal acknowledgement eventually arrived through a whatsapp contact inside the organisation, but there was never an official patch timeline, request for additional details, or cve.</p>
+          <p>There was no meaningful reply.</p>
+
+          <p>On 24 April I sent a follow-up with the 60-day public disclosure notice, and posted on X tagging their account.</p>
 
           <figure>
             <img src="../assets/newslaundry-email2.png" alt="60 day public disclosure notice email" />
@@ -117,17 +139,23 @@
             <figcaption>public ping on x after no response.</figcaption>
           </figure>
 
-          <p>the third and final notice went out in june. the sixty-day mark passed with the issues still present in production. this disclosure followed the same coordinated timeline norm used by google project zero. the full report pdf with all the attached screenshots and the video are exactly what was sent to them.</p>
+          <p>An informal acknowledgement eventually came through a WhatsApp contact inside the organisation. There was never an official patch timeline, a request for more details, or a CVE.</p>
 
-          <h2>what the fix looks like</h2>
+          <p>The third and final notice went out in June. The 60-day mark passed with the issues still in production. That's the same coordinated timeline Google Project Zero uses.</p>
 
-          <p>authorization decisions for premium content need to be enforced on the api responses themselves, not inside the client. the node backend should have inspected the accesstype_jwt claims before deciding which fields to include in the initial hydration state and which cards to return from the stories endpoint.</p>
+          <h2>The fix</h2>
 
-          <p>the hardcoded aes key should never have left the server. if client-side encryption was genuinely required for the discord linking flow, it should have been session-specific or based on a public-key scheme. production source maps should have been disabled or protected behind authentication, and the author enumeration endpoint should have required authentication or at minimum should not have returned internal ids and email addresses in bulk.</p>
+          <p>Premium content has to be authorised on the API responses, not in the client. The Node backend should check the <code>accesstype_jwt</code> claims before deciding which fields go into the hydration state, and which cards the stories endpoint returns.</p>
 
-          <p>none of those controls were in place when i looked. the hardcoded key is still the part that stays with me — not because it's the most dangerous finding on its own, but because it's the kind of thing that signals how much trust was being placed in the frontend as a security boundary. once you see a key named <code>hackmeNowLOL12345</code> sitting in a production bundle, you stop being surprised by the rest.</p>
+          <p>The AES key should never have left the server. If the Discord flow really needs client-side encryption, the key should be per-session, or it should use a public-key scheme.</p>
 
-          <p class="note">all the evidence images in this post come from the original disclosure package. the key value and the proof-of-concept script are shown exactly as they existed in the production bundle.</p>
+          <p>Production source maps should be off, or behind auth. And the author enumeration endpoint should need authentication, or at least not return internal IDs and email addresses in bulk.</p>
+
+          <p>None of those were in place when I looked.</p>
+
+          <p>The key is the part that stays with me. It isn't the most dangerous finding on its own, but it shows how much the frontend was trusted as a security boundary. Once you see <code>hackmeNowLOL12345</code> in a production bundle, you stop being surprised by the rest.</p>
+
+          <p class="note">All the evidence images here come from the original disclosure package. The key and the PoC script are shown exactly as they were in the production bundle.</p>
         </section>
         <p class="end-mark" aria-hidden="true">&#8718;</p>
         <nav class="post-nav" aria-label="more posts">
