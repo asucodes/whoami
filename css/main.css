@@ -65,6 +65,10 @@
   :root { --pad: 1.15rem; --step: 1.35rem; }
 }
 
+/* post and whoami pages have no sidebar: give the text the room and center it */
+body:has(article) { --measure: 48rem; --gap: 0rem; --margin-col: var(--gutter); }
+@media (min-width: 87.5rem) { body:has(article) { --measure: 52rem; } }
+
 /* ---------- base ---------- */
 *, *::before, *::after { box-sizing: border-box; }
 body, h1, h2, h3, h4, h5, h6, p, ul, ol, dl, dd, figure, blockquote, pre { margin: 0; }
